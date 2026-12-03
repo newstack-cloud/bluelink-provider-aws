@@ -32,6 +32,8 @@ type Ec2ServiceMock struct {
 	createSubnetOutputs         []*ec2.CreateSubnetOutput
 	createSubnetError           error
 	describeSubnetsOutput       *ec2.DescribeSubnetsOutput
+	describeSubnetsOutputs      []*ec2.DescribeSubnetsOutput
+	describeSubnetsCalls        int
 	describeSubnetsError        error
 	deleteSubnetOutput          *ec2.DeleteSubnetOutput
 	deleteSubnetError           error
@@ -273,6 +275,15 @@ func WithCreateSubnetError(err error) ec2ServiceMockOption {
 func WithDescribeSubnetsOutput(output *ec2.DescribeSubnetsOutput) ec2ServiceMockOption {
 	return func(m *Ec2ServiceMock) {
 		m.describeSubnetsOutput = output
+	}
+}
+
+// WithDescribeSubnetsOutputs returns the outputs in order, one per DescribeSubnets call, then
+// repeats the last one, so a test can model paged results. It takes precedence over
+// WithDescribeSubnetsOutput.
+func WithDescribeSubnetsOutputs(outputs []*ec2.DescribeSubnetsOutput) ec2ServiceMockOption {
+	return func(m *Ec2ServiceMock) {
+		m.describeSubnetsOutputs = outputs
 	}
 }
 
@@ -913,7 +924,21 @@ func (m *Ec2ServiceMock) DescribeSubnets(
 	optFns ...func(*ec2.Options),
 ) (*ec2.DescribeSubnetsOutput, error) {
 	m.RegisterCall(ctx, params)
-	return m.describeSubnetsOutput, m.describeSubnetsError
+
+	m.mu.Lock()
+	call := m.describeSubnetsCalls
+	m.describeSubnetsCalls++
+	outputs := m.describeSubnetsOutputs
+	m.mu.Unlock()
+
+	if len(outputs) == 0 {
+		return m.describeSubnetsOutput, m.describeSubnetsError
+	}
+	if call < len(outputs) {
+		return outputs[call], m.describeSubnetsError
+	}
+
+	return outputs[len(outputs)-1], m.describeSubnetsError
 }
 
 func (m *Ec2ServiceMock) DeleteSubnet(

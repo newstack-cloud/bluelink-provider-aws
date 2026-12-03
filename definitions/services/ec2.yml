@@ -1,0 +1,20 @@
+version: "1.0.0"
+resourceDefinitions: []
+dataSourceDefinitions:
+  - type: aws/ec2/defaultVpc
+    filterableFields:
+      - region
+    docLinks:
+      - https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_DescribeVpcs.html
+      - https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_DescribeSubnets.html
+      - https://docs.aws.amazon.com/vpc/latest/userguide/default-vpc.html
+    notes: |
+      Looks up the default VPC of a region (DescribeVpcs, filter is-default=true) and its
+      default subnets (DescribeSubnets, filters vpc-id and default-for-az=true, every page read).
+      Exports vpcId, cidrBlock (the VPC's primary IPv4 CIDR block), subnetIds and
+      availabilityZones. The two lists are sorted by availability zone name, so subnetIds[i]
+      is in availabilityZones[i]. Fails with an error naming the region when the region has no
+      default VPC, or when the default VPC has no default subnets. IPv6 CIDR blocks and
+      non-default subnets are not exported. Blueprints must set the region filter, because
+      Bluelink requires every data source to have a filter.
+linkDefinitions: []

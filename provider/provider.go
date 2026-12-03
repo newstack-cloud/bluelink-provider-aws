@@ -30,6 +30,7 @@ import (
 	cloudcontrolgen "github.com/newstack-cloud/bluelink-provider-aws/services/cloudcontrol/gen"
 	cloudcontrolservice "github.com/newstack-cloud/bluelink-provider-aws/services/cloudcontrol/service"
 	dynamodbservice "github.com/newstack-cloud/bluelink-provider-aws/services/dynamodb/service"
+	"github.com/newstack-cloud/bluelink-provider-aws/services/ec2"
 	ec2service "github.com/newstack-cloud/bluelink-provider-aws/services/ec2/service"
 	elasticacheservice "github.com/newstack-cloud/bluelink-provider-aws/services/elasticache/service"
 	eventslinks "github.com/newstack-cloud/bluelink-provider-aws/services/events/links"
@@ -129,6 +130,12 @@ func NewProvider(
 			// aws/ssm/parameter is custom to be consistent with its resource.
 			"aws/ssm/parameter": ssm.ParameterDataSource(
 				ssmServiceFactory,
+				awsConfigStore,
+			),
+			// aws/ec2/defaultVpc is custom because Cloud Control can't filter VPCs or
+			// subnets on being the default.
+			"aws/ec2/defaultVpc": ec2.DefaultVpcDataSource(
+				ec2ServiceFactory,
 				awsConfigStore,
 			),
 		}, cloudcontrolgen.GeneratedDataSources(
