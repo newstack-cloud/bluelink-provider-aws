@@ -197,6 +197,41 @@ var services = []serviceEntry{
 			"AWS::EC2::VPC": "aws/ec2/vpc",
 		},
 	},
+	{
+		// ECS: clusters, task definitions and services, for running containers.
+		Name: "ECS",
+		Include: []string{
+			"AWS::ECS::Cluster",
+			"AWS::ECS::TaskDefinition",
+			"AWS::ECS::Service",
+		},
+	},
+	{
+		// ECR: image repositories.
+		Name: "ECR",
+		Include: []string{
+			"AWS::ECR::Repository",
+		},
+	},
+	{
+		// Elastic Load Balancing v2: load balancers, their target groups, listeners and
+		// listener rules.
+		Name: "ElasticLoadBalancingV2",
+		Include: []string{
+			"AWS::ElasticLoadBalancingV2::LoadBalancer",
+			"AWS::ElasticLoadBalancingV2::TargetGroup",
+			"AWS::ElasticLoadBalancingV2::Listener",
+			"AWS::ElasticLoadBalancingV2::ListenerRule",
+		},
+	},
+	{
+		// Application Auto Scaling: scalable targets and their scaling policies.
+		Name: "ApplicationAutoScaling",
+		Include: []string{
+			"AWS::ApplicationAutoScaling::ScalableTarget",
+			"AWS::ApplicationAutoScaling::ScalingPolicy",
+		},
+	},
 }
 
 type dataSourceConfig struct {
