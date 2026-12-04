@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.0] - 2026-12-04
+
+### Bug Fixes
+
+- **awsgen:** Keep objects whose oneOf or anyOf only lists required fields([6fe94c3](https://github.com/newstack-cloud/bluelink-provider-aws/commit/6fe94c302b8ef9c2f3f37ad33892d4e1b902d29e))
+
+### Features
+
+- Add the aws/ec2/defaultVpc data source([f6984a7](https://github.com/newstack-cloud/bluelink-provider-aws/commit/f6984a7c1073cfdae1c52be4be043a55faea1cc7))
+- **cloudcontrol:** Add ECS, ECR, ELBv2 and Application Auto Scaling types([8e857f6](https://github.com/newstack-cloud/bluelink-provider-aws/commit/8e857f6c91e277b6fd0a50d612f6639527a73baa))
+- **cloudcontrol:** Make dependants wait for ECS services, and curate the ECS examples (#31)([2b215c8](https://github.com/newstack-cloud/bluelink-provider-aws/commit/2b215c852b1558ee2a4964033fbb460353681a25))
 ## [0.5.1] - 2026-10-13
 
 ### Bug Fixes
