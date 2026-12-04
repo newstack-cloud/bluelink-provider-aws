@@ -25,7 +25,7 @@ func eventsRuleDataSource(
 			Schema:               overlays.Apply("aws/events/rule", eventsRuleSchema()),
 			Meta: cloudcontrol.CCResourceMeta{
 				PrimaryIdentifierField: "arn",
-				ComputedFields:         []string{"arn"},
+				ComputedFields:         []string{"arn", "ruleName"},
 				CreateOnlyFields:       []string{"name"},
 				WriteOnlyFields:        nil,
 				TagPropertyName:        "tags",
@@ -95,6 +95,7 @@ func eventsRuleDataSourceExportFields() map[string]*provider.DataSourceSpecSchem
 		"eventPattern":       {Type: provider.DataSourceSpecTypeString},
 		"name":               {Type: provider.DataSourceSpecTypeString},
 		"roleArn":            {Type: provider.DataSourceSpecTypeString},
+		"ruleName":           {Type: provider.DataSourceSpecTypeString},
 		"scheduleExpression": {Type: provider.DataSourceSpecTypeString},
 		"state":              {Type: provider.DataSourceSpecTypeString},
 		"tags":               {Type: provider.DataSourceSpecTypeArray},

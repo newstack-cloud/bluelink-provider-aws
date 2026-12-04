@@ -27,7 +27,7 @@ func apigatewayv2ApiResource(
 			FormattedExamples:    readExamples("apigatewayv2_api"),
 			Meta: cloudcontrol.CCResourceMeta{
 				PrimaryIdentifierField: "apiId",
-				ComputedFields:         []string{"apiId", "apiEndpoint"},
+				ComputedFields:         []string{"apiId", "apiEndpoint", "executeApiArn"},
 				CreateOnlyFields:       []string{"protocolType"},
 				WriteOnlyFields:        []string{"body", "basePath", "bodyS3Location", "credentialsArn", "failOnWarnings", "routeKey", "target", "disableSchemaValidation"},
 				TagPropertyName:        "tags",
@@ -191,6 +191,12 @@ func apigatewayv2ApiSchema() *provider.ResourceDefinitionsSchema {
 				Nullable:    true,
 				Sensitive:   true,
 				IgnoreDrift: true,
+			},
+			"executeApiArn": &provider.ResourceDefinitionsSchema{
+				Type:     provider.ResourceDefinitionsSchemaTypeString,
+				Nullable: true,
+				Computed: true,
+				Pattern:  "arn:aws(-[\\w]+)*:execute-api:[a-z0-9-]+:[0-9]{12}:.+",
 			},
 			"failOnWarnings": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeBoolean,

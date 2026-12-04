@@ -15,6 +15,7 @@ resource globalTable: aws/dynamodb/globalTable {
                     mode = "ACCESSED_AND_THROTTLED_KEYS"
                 },
                 deletionProtectionEnabled = false,
+                disassociationProtectionEnabled = false,
                 globalSecondaryIndexes = [
                     {
                         contributorInsightsSpecification = {
@@ -82,7 +83,13 @@ resource globalTable: aws/dynamodb/globalTable {
                             ],
                             version = "2012-10-17"
                         }
-                    }
+                    },
+                    tags = [
+                        {
+                            key = "example-key",
+                            value = "example-value"
+                        }
+                    ]
                 },
                 resourcePolicy = {
                     policyDocument = {
@@ -127,6 +134,7 @@ resources:
                     enabled: false
                     mode: ACCESSED_AND_THROTTLED_KEYS
                   deletionProtectionEnabled: false
+                  disassociationProtectionEnabled: false
                   globalSecondaryIndexes:
                     - contributorInsightsSpecification:
                         enabled: false
@@ -175,6 +183,9 @@ resources:
                                   effect: Allow
                                   resource: arn:aws:s3:::example-bucket/*
                             version: "2012-10-17"
+                    tags:
+                        - key: example-key
+                          value: example-value
                   resourcePolicy:
                     policyDocument:
                         statement:
@@ -208,6 +219,7 @@ resources:
               "mode": "ACCESSED_AND_THROTTLED_KEYS"
             },
             "deletionProtectionEnabled": false,
+            "disassociationProtectionEnabled": false,
             "globalSecondaryIndexes": [
               {
                 "contributorInsightsSpecification": {
@@ -275,7 +287,13 @@ resources:
                   ],
                   "version": "2012-10-17"
                 }
-              }
+              },
+              "tags": [
+                {
+                  "key": "example-key",
+                  "value": "example-value"
+                }
+              ]
             },
             "resourcePolicy": {
               "policyDocument": {

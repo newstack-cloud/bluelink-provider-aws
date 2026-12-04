@@ -29,8 +29,8 @@ func rdsDBClusterResource(
 			Meta: cloudcontrol.CCResourceMeta{
 				PrimaryIdentifierField: "dbClusterIdentifier",
 				ComputedFields:         []string{"dbClusterArn", "dbClusterResourceId", "endpoint", "readEndpoint", "masterUserSecret", "storageEncryptionType", "storageThroughput"},
-				CreateOnlyFields:       []string{"availabilityZones", "clusterScalabilityType", "dbClusterIdentifier", "dbSubnetGroupName", "dbSystemId", "databaseName", "engineMode", "kmsKeyId", "publiclyAccessible", "restoreToTime", "restoreType", "snapshotIdentifier", "sourceDBClusterIdentifier", "sourceDbClusterResourceId", "sourceRegion", "storageEncrypted", "useLatestRestorableTime"},
-				WriteOnlyFields:        []string{"clusterScalabilityType", "dbInstanceParameterGroupName", "deleteAutomatedBackups", "masterUserAuthenticationType", "masterUserPassword", "restoreToTime", "restoreType", "snapshotIdentifier", "sourceDBClusterIdentifier", "sourceDbClusterResourceId", "sourceRegion", "useLatestRestorableTime"},
+				CreateOnlyFields:       []string{"clusterScalabilityType", "dbClusterIdentifier", "dbSubnetGroupName", "dbSystemId", "databaseName", "engineMode", "withExpressConfiguration", "kmsKeyId", "publiclyAccessible", "restoreToTime", "restoreType", "snapshotIdentifier", "sourceDBClusterIdentifier", "sourceDbClusterResourceId", "sourceRegion", "storageEncrypted", "useLatestRestorableTime"},
+				WriteOnlyFields:        []string{"clusterScalabilityType", "dbInstanceParameterGroupName", "deleteAutomatedBackups", "withExpressConfiguration", "masterUserAuthenticationType", "masterUserPassword", "restoreToTime", "restoreType", "snapshotIdentifier", "sourceDBClusterIdentifier", "sourceDbClusterResourceId", "sourceRegion", "useLatestRestorableTime"},
 				TagPropertyName:        "tags",
 				TagShape:               cloudcontrol.TagShapeKeyValueList,
 				FieldNameOverrides:     map[string]string{"dbClusterArn": "DBClusterArn", "dbClusterIdentifier": "DBClusterIdentifier", "dbClusterInstanceClass": "DBClusterInstanceClass", "dbClusterParameterGroupName": "DBClusterParameterGroupName", "dbClusterResourceId": "DBClusterResourceId", "dbInstanceParameterGroupName": "DBInstanceParameterGroupName", "dbSubnetGroupName": "DBSubnetGroupName", "dbSystemId": "DBSystemId"},
@@ -82,11 +82,10 @@ func rdsDBClusterSchema() *provider.ResourceDefinitionsSchema {
 				Nullable:    true,
 			},
 			"availabilityZones": &provider.ResourceDefinitionsSchema{
-				Type:         provider.ResourceDefinitionsSchemaTypeArray,
-				Label:        "Availability Zones",
-				Description:  "A list of Availability Zones (AZs) where instances in the DB cluster can be created. For information on AWS Regions and Availability Zones, see [Choosing the Regions and Availability Zones](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.RegionsAndAvailabilityZones.html) in the *Amazon Aurora User Guide*. \n Valid for: Aurora DB clusters only",
-				Nullable:     true,
-				MustRecreate: true,
+				Type:        provider.ResourceDefinitionsSchemaTypeArray,
+				Label:       "Availability Zones",
+				Description: "A list of Availability Zones (AZs) where instances in the DB cluster can be created. For information on AWS Regions and Availability Zones, see [Choosing the Regions and Availability Zones](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.RegionsAndAvailabilityZones.html) in the *Amazon Aurora User Guide*. \n Valid for: Aurora DB clusters only",
+				Nullable:    true,
 				Items: &provider.ResourceDefinitionsSchema{
 					Type: provider.ResourceDefinitionsSchemaTypeString,
 				},
@@ -255,7 +254,7 @@ func rdsDBClusterSchema() *provider.ResourceDefinitionsSchema {
 			},
 			"engineLifecycleSupport": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeString,
-				Description: "The life cycle type for this DB cluster.\n By default, this value is set to `open-source-rds-extended-support`, which enrolls your DB cluster into Amazon RDS Extended Support. At the end of standard support, you can avoid charges for Extended Support by setting the value to `open-source-rds-extended-support-disabled`. In this case, creating the DB cluster will fail if the DB major version is past its end of standard support date.\n You can use this setting to enroll your DB cluster into Amazon RDS Extended Support. With RDS Extended Support, you can run the selected major engine version on your DB cluster past the end of standard support for that engine version. For more information, see the following sections:\n + Amazon Aurora - [Amazon RDS Extended Support with Amazon Aurora](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/extended-support.html) in the *Amazon Aurora User Guide*\n + Amazon RDS - [Amazon RDS Extended Support with Amazon RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support.html) in the *Amazon RDS User Guide*\n \n Valid for Cluster Type: Aurora DB clusters and Multi-AZ DB clusters\n Valid Values: `open-source-rds-extended-support | open-source-rds-extended-support-disabled`\n Default: `open-source-rds-extended-support`",
+				Description: "The lifecycle type for this DB cluster.\n By default, this value is set to `open-source-rds-extended-support`, which enrolls your DB cluster into Amazon RDS Extended Support. At the end of standard support, you can avoid charges for Extended Support by setting the value to `open-source-rds-extended-support-disabled`. In this case, creating the DB cluster will fail if the DB major version is past its end of standard support date.\n You can use this setting to enroll your DB cluster into Amazon RDS Extended Support. With RDS Extended Support, you can run the selected major engine version on your DB cluster past the end of standard support for that engine version. For more information, see the following sections:\n + Amazon Aurora - [Amazon RDS Extended Support with Amazon Aurora](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/extended-support.html) in the *Amazon Aurora User Guide*\n + Amazon RDS - [Amazon RDS Extended Support with Amazon RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support.html) in the *Amazon RDS User Guide*\n \n Valid for Cluster Type: Aurora DB clusters and Multi-AZ DB clusters\n Valid Values: `open-source-rds-extended-support | open-source-rds-extended-support-disabled`\n Default: `open-source-rds-extended-support`",
 				Nullable:    true,
 			},
 			"engineMode": &provider.ResourceDefinitionsSchema{
@@ -577,6 +576,13 @@ func rdsDBClusterSchema() *provider.ResourceDefinitionsSchema {
 				Items: &provider.ResourceDefinitionsSchema{
 					Type: provider.ResourceDefinitionsSchemaTypeString,
 				},
+			},
+			"withExpressConfiguration": &provider.ResourceDefinitionsSchema{
+				Type:         provider.ResourceDefinitionsSchemaTypeBoolean,
+				Nullable:     true,
+				MustRecreate: true,
+				Sensitive:    true,
+				IgnoreDrift:  true,
 			},
 		},
 	}

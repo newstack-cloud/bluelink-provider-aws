@@ -49,6 +49,18 @@ func lambdaFunctionSchema() *provider.ResourceDefinitionsSchema {
 		Description: "The Lambda function resource creates a Lambda function. To create a function, you need a [deployment package](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-package.html) and an [execution role](https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html). The deployment package is a .zip file archive or container image that contains your function code. The execution role grants the function permission to use AWS services, such as Amazon CloudWatch Logs for log streaming and AWS X-Ray for request tracing.\n You set the package type to `Image` if the deployment package is a [container image](https://docs.aws.amazon.com/lambda/latest/dg/lambda-images.html). For these functions, include the URI of the container image in the ECR registry in the ImageUri property of the Code property. You do not need to specify the handler and runtime properties. \n You set the package type to `Zip` if the deployment package is a [.zip file archive](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-package.html#gettingstarted-package-zip). For these functions, specify the S3 location of your .zip file in the `Code` property. Alternatively, for Node.js and Python functions, you can define your function inline in the ZipFile property of the Code property. In both cases, you must also specify the handler and runtime properties.\n You can use [code signing](https://docs.aws.amazon.com/lambda/latest/dg/configuration-codesigning.html) if your deployment package is a .zip file archive. To enable code signing for this function, specify the ARN of a code-signing configuration. When a user attempts to deploy a code package with `UpdateFunctionCode`, Lambda checks that the code package has a valid signature from a trusted publisher. The code-signing configuration includes a set of signing profiles, which define the trusted publishers for this function.\n When you update a Lambda function resource, Bluelink calls the [UpdateFunctionConfiguration](https://docs.aws.amazon.com/lambda/latest/api/API_UpdateFunctionConfiguration.html) and [UpdateFunctionCode](https://docs.aws.amazon.com/lambda/latest/api/API_UpdateFunctionCode.html)Lambda APIs under the hood. Because these calls happen sequentially, and invocations can happen between these calls, your function may encounter errors in the time between the calls. For example, if you remove an environment variable, and the code that references that environment variable in the same Bluelink update, you may see invocation errors related to a missing environment variable. To work around this, you can invoke your function against a version or alias by default, rather than the `$LATEST` version.\n Note that you configure [provisioned concurrency](https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html) on a Lambda version or a Lambda alias.\n For a complete introduction to Lambda functions, see [What is Lambda?](https://docs.aws.amazon.com/lambda/latest/dg/lambda-welcome.html) in the *Lambda developer guide.*",
 		Required:    []string{"code", "role"},
 		Attributes: map[string]*provider.ResourceDefinitionsSchema{
+			"acceleratorConfig": &provider.ResourceDefinitionsSchema{
+				Type:     provider.ResourceDefinitionsSchemaTypeObject,
+				Label:    "Accelerator Config",
+				Nullable: true,
+				Required: []string{"acceleratorMemorySize"},
+				Attributes: map[string]*provider.ResourceDefinitionsSchema{
+					"acceleratorMemorySize": &provider.ResourceDefinitionsSchema{
+						Type:        provider.ResourceDefinitionsSchemaTypeInteger,
+						Description: "The minimum amount of memory (in GB) of each accelerator device exposed to the execution environment. Lambda might allocate more, depending on the accelerator instance types available. Valid values: 3, 6, 12, 16, 24, 48.",
+					},
+				},
+			},
 			"architectures": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeArray,
 				Label:       "Architectures",
@@ -135,6 +147,7 @@ func lambdaFunctionSchema() *provider.ResourceDefinitionsSchema {
 					},
 					"s3ObjectStorageMode": &provider.ResourceDefinitionsSchema{
 						Type:          provider.ResourceDefinitionsSchemaTypeString,
+						Description:   "Specifies the storage mode for the deployment package. Use `COPY` to store the package in Lambda-managed storage. Use `REFERENCE` to read the package directly from the Amazon S3 bucket. If omitted, the default is `COPY`.",
 						Nullable:      true,
 						Sensitive:     true,
 						IgnoreDrift:   true,
@@ -195,7 +208,7 @@ func lambdaFunctionSchema() *provider.ResourceDefinitionsSchema {
 			"durableConfig": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeObject,
 				Label:       "Durable Config",
-				Description: "Configuration settings for [durable functions](https://docs.aws.amazon.com/lambda/latest/dg/durable-functions.html), including execution timeout and retention period for execution history.",
+				Description: "Configuration settings for [durable functions](https://docs.aws.amazon.com/lambda/latest/dg/durable-functions.html), including execution timeout, retention period for execution history, and an optional ARN of the KMSlong (KMS) customer managed key that is used to encrypt your durable execution's payload data, including input, output, and error payloads.",
 				Nullable:    true,
 				Required:    []string{"executionTimeout"},
 				Attributes: map[string]*provider.ResourceDefinitionsSchema{
@@ -206,9 +219,10 @@ func lambdaFunctionSchema() *provider.ResourceDefinitionsSchema {
 						Maximum:     core.ScalarFromInt(31622400),
 					},
 					"kmsKeyArn": &provider.ResourceDefinitionsSchema{
-						Type:     provider.ResourceDefinitionsSchemaTypeString,
-						Nullable: true,
-						Pattern:  "^(arn:(aws[a-zA-Z-]*)?:[a-z0-9-.]+:.*)|()$",
+						Type:        provider.ResourceDefinitionsSchemaTypeString,
+						Description: "The ARN of the KMSlong (KMS) customer managed key that is used to encrypt your durable execution's payload data, including input, output, and error payloads.",
+						Nullable:    true,
+						Pattern:     "^(arn:(aws[a-zA-Z-]*)?:[a-z0-9-.]+:.*)|()$",
 					},
 					"retentionPeriodInDays": &provider.ResourceDefinitionsSchema{
 						Type:        provider.ResourceDefinitionsSchemaTypeInteger,
@@ -247,7 +261,7 @@ func lambdaFunctionSchema() *provider.ResourceDefinitionsSchema {
 						Type:        provider.ResourceDefinitionsSchemaTypeInteger,
 						Description: "The size of the function's `/tmp` directory.",
 						Minimum:     core.ScalarFromInt(512),
-						Maximum:     core.ScalarFromInt(10240),
+						Maximum:     core.ScalarFromInt(32768),
 					},
 				},
 			},
@@ -259,7 +273,7 @@ func lambdaFunctionSchema() *provider.ResourceDefinitionsSchema {
 				Items: &provider.ResourceDefinitionsSchema{
 					Type:        provider.ResourceDefinitionsSchemaTypeObject,
 					Label:       "File System Configs",
-					Description: "Details about the connection between a Lambda function and an [Amazon EFS file system](https://docs.aws.amazon.com/lambda/latest/dg/configuration-filesystem.html) or an [Amazon S3 Files file system](https://docs.aws.amazon.com/lambda/latest/dg/configuration-filesystem.html).",
+					Description: "Details about the connection between a Lambda function and an [Amazon EFS file system](https://docs.aws.amazon.com/lambda/latest/dg/configuration-filesystem.html) or an [Amazon S3 file system](https://docs.aws.amazon.com/lambda/latest/dg/configuration-filesystem.html).",
 					Required:    []string{"arn", "localMountPath"},
 					Attributes: map[string]*provider.ResourceDefinitionsSchema{
 						"arn": &provider.ResourceDefinitionsSchema{
@@ -273,6 +287,20 @@ func lambdaFunctionSchema() *provider.ResourceDefinitionsSchema {
 							Description: "The path where the function can access the file system, starting with `/mnt/`.",
 							Pattern:     "^/mnt/[a-zA-Z0-9-_.]+$",
 							MaxLength:   160,
+						},
+						"s3FilesConfig": &provider.ResourceDefinitionsSchema{
+							Type:        provider.ResourceDefinitionsSchemaTypeObject,
+							Label:       "S3 Files Config",
+							Description: "Setting controls how your function accesses data from an Amazon S3 file system.",
+							Nullable:    true,
+							Attributes: map[string]*provider.ResourceDefinitionsSchema{
+								"directS3Read": &provider.ResourceDefinitionsSchema{
+									Type:          provider.ResourceDefinitionsSchemaTypeString,
+									Description:   "Specifies if a function reads from the file system for the lowest latency, or through Amazon S3 Files feature \"direct Amazon S3 bucket reads\" for the highest throughput. Valid values:\n + `AUTO` (default) – Direct reads are active for functions you configure with 512 MB or more of memory.\n + `ENABLED` – Enforces all reads are directly from the Amazon S3 bucket, regardless of available memory (less than 512 MB).\n + `DISABLED` – Routes all reads through the file system, regardless of memory configuration.\n \n To use direct reads, you must grant the execution role the `s3:GetObject` and `s3:GetObjectVersion` permissions. If a direct read fails, Lambda automatically falls back to reading through the file system.",
+									Nullable:      true,
+									AllowedValues: []*core.MappingNode{core.MappingNodeFromString("ENABLED"), core.MappingNodeFromString("DISABLED"), core.MappingNodeFromString("AUTO")},
+								},
+							},
 						},
 					},
 				},
@@ -434,6 +462,26 @@ func lambdaFunctionSchema() *provider.ResourceDefinitionsSchema {
 				Description: "The identifier of the function's [runtime](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html). Runtime is required if the deployment package is a .zip file archive. Specifying a runtime results in an error if you're deploying a function using a container image.\n The following list includes deprecated runtimes. Lambda blocks creating new functions and updating existing functions shortly after each runtime is deprecated. For more information, see [Runtime use after deprecation](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html#runtime-deprecation-levels).\n For a list of all currently supported runtimes, see [Supported runtimes](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html#runtimes-supported).",
 				Nullable:    true,
 			},
+			"runtimeConfig": &provider.ResourceDefinitionsSchema{
+				Type:     provider.ResourceDefinitionsSchemaTypeObject,
+				Label:    "Runtime Config",
+				Nullable: true,
+				Required: []string{"runtimeAlias", "runtimeArn"},
+				Attributes: map[string]*provider.ResourceDefinitionsSchema{
+					"runtimeAlias": &provider.ResourceDefinitionsSchema{
+						Type:        provider.ResourceDefinitionsSchemaTypeString,
+						Description: "The name of the runtime alias that controls the function's runtime update cadence (for example, stable or latest).",
+						Pattern:     "^[A-Za-z0-9_]([A-Za-z0-9_.-]{0,126}[A-Za-z0-9_])?$",
+						MaxLength:   128,
+					},
+					"runtimeArn": &provider.ResourceDefinitionsSchema{
+						Type:        provider.ResourceDefinitionsSchemaTypeString,
+						Description: "The Amazon Resource Name (ARN) of the runtime that the function uses.",
+						Pattern:     "^arn:[a-z-]+:lambda:[a-z0-9-]+:\\d{12}:runtime/.+$",
+						MaxLength:   2048,
+					},
+				},
+			},
 			"runtimeManagementConfig": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeObject,
 				Label:       "Runtime Management Config",
@@ -538,7 +586,7 @@ func lambdaFunctionSchema() *provider.ResourceDefinitionsSchema {
 			},
 			"timeout": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeInteger,
-				Description: "The amount of time (in seconds) that Lambda allows a function to run before stopping it. The default is 3 seconds. The maximum allowed value is 900 seconds. For more information, see [Lambda execution environment](https://docs.aws.amazon.com/lambda/latest/dg/runtimes-context.html).",
+				Description: "The amount of time (in seconds) that Lambda allows a function to run before stopping it. The default is 3 seconds, and the maximum allowed value is 900 seconds. For functions using Lambda Managed Instances, asynchronous invocations and event source mapping invocations (except Amazon MQ and Amazon DocumentDB) support a maximum allowed value of 5,400 seconds (90 minutes). For more information, see [Lambda execution environment](https://docs.aws.amazon.com/lambda/latest/dg/runtimes-context.html).",
 				Nullable:    true,
 				Minimum:     core.ScalarFromInt(1),
 			},

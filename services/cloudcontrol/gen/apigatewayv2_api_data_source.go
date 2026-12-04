@@ -25,7 +25,7 @@ func apigatewayv2ApiDataSource(
 			Schema:               overlays.Apply("aws/apigatewayv2/api", apigatewayv2ApiSchema()),
 			Meta: cloudcontrol.CCResourceMeta{
 				PrimaryIdentifierField: "apiId",
-				ComputedFields:         []string{"apiId", "apiEndpoint"},
+				ComputedFields:         []string{"apiId", "apiEndpoint", "executeApiArn"},
 				CreateOnlyFields:       []string{"protocolType"},
 				WriteOnlyFields:        []string{"body", "basePath", "bodyS3Location", "credentialsArn", "failOnWarnings", "routeKey", "target", "disableSchemaValidation"},
 				TagPropertyName:        "tags",
@@ -88,6 +88,7 @@ func apigatewayv2ApiDataSourceExportFields() map[string]*provider.DataSourceSpec
 		"corsConfiguration.maxAge":           {Type: provider.DataSourceSpecTypeInteger},
 		"description":                        {Type: provider.DataSourceSpecTypeString},
 		"disableExecuteApiEndpoint":          {Type: provider.DataSourceSpecTypeBoolean},
+		"executeApiArn":                      {Type: provider.DataSourceSpecTypeString},
 		"ipAddressType":                      {Type: provider.DataSourceSpecTypeString},
 		"name":                               {Type: provider.DataSourceSpecTypeString},
 		"protocolType":                       {Type: provider.DataSourceSpecTypeString},

@@ -92,9 +92,12 @@ func dynamodbGlobalTableDataSourceExportFields() map[string]*provider.DataSource
 		"streamSpecification.streamViewType":                   {Type: provider.DataSourceSpecTypeString},
 		"tableId":                                              {Type: provider.DataSourceSpecTypeString},
 		"tableName":                                            {Type: provider.DataSourceSpecTypeString},
+		"tableType":                                            {Type: provider.DataSourceSpecTypeString},
 		"timeToLiveSpecification.attributeName":                {Type: provider.DataSourceSpecTypeString},
 		"timeToLiveSpecification.enabled":                      {Type: provider.DataSourceSpecTypeBoolean},
-		"warmThroughput":                                       {Type: provider.DataSourceSpecTypeString},
+		"vectorIndexes":                                        {Type: provider.DataSourceSpecTypeArray},
+		"warmThroughput.readUnitsPerSecond":                    {Type: provider.DataSourceSpecTypeInteger},
+		"warmThroughput.writeUnitsPerSecond":                   {Type: provider.DataSourceSpecTypeInteger},
 		"writeOnDemandThroughputSettings.maxWriteRequestUnits": {Type: provider.DataSourceSpecTypeInteger},
 	}
 }

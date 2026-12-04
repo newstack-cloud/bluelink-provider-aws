@@ -36,7 +36,10 @@ resource globalTable: aws/dynamodb/globalTable {
                 readProvisionedThroughputSettings = {
                     readCapacityUnits = 1
                 },
-                warmThroughput = "example-warm-throughput",
+                warmThroughput = {
+                    readUnitsPerSecond = 1,
+                    writeUnitsPerSecond = 1
+                },
                 writeOnDemandThroughputSettings = {
                     maxWriteRequestUnits = 1
                 },
@@ -98,6 +101,7 @@ resource globalTable: aws/dynamodb/globalTable {
                     mode = "ACCESSED_AND_THROTTLED_KEYS"
                 },
                 deletionProtectionEnabled = false,
+                disassociationProtectionEnabled = false,
                 globalSecondaryIndexes = [
                     {
                         contributorInsightsSpecification = {
@@ -165,7 +169,13 @@ resource globalTable: aws/dynamodb/globalTable {
                             ],
                             version = "2012-10-17"
                         }
-                    }
+                    },
+                    tags = [
+                        {
+                            key = "example-key",
+                            value = "example-value"
+                        }
+                    ]
                 },
                 resourcePolicy = {
                     policyDocument = {
@@ -201,11 +211,37 @@ resource globalTable: aws/dynamodb/globalTable {
             streamViewType = "example-stream-view-type"
         }
         tableName = "example-table-name"
+        tableType = "GlobalTableReplica"
         timeToLiveSpecification = {
             attributeName = "example-attribute-name",
             enabled = false
         }
-        warmThroughput = "example-warm-throughput"
+        vectorIndexes = [
+            {
+                dimensions = 1,
+                distanceFunction = "COSINE",
+                indexName = "example-index-name",
+                projection = {
+                    nonKeyAttributes = [
+                        "example-non-key-attribute"
+                    ],
+                    projectionType = "example-projection-type"
+                },
+                searchSchema = [
+                    {
+                        attributeName = "example-attribute-name",
+                        searchSchemaElementType = "HASH"
+                    }
+                ],
+                vectorAttribute = {
+                    attributeName = "example-attribute-name"
+                }
+            }
+        ]
+        warmThroughput = {
+            readUnitsPerSecond = 1,
+            writeUnitsPerSecond = 1
+        }
         writeOnDemandThroughputSettings = {
             maxWriteRequestUnits = 1
         }
@@ -251,7 +287,9 @@ resources:
                     maxReadRequestUnits: 1
                   readProvisionedThroughputSettings:
                     readCapacityUnits: 1
-                  warmThroughput: example-warm-throughput
+                  warmThroughput:
+                    readUnitsPerSecond: 1
+                    writeUnitsPerSecond: 1
                   writeOnDemandThroughputSettings:
                     maxWriteRequestUnits: 1
                   writeProvisionedThroughputSettings:
@@ -289,6 +327,7 @@ resources:
                     enabled: false
                     mode: ACCESSED_AND_THROTTLED_KEYS
                   deletionProtectionEnabled: false
+                  disassociationProtectionEnabled: false
                   globalSecondaryIndexes:
                     - contributorInsightsSpecification:
                         enabled: false
@@ -337,6 +376,9 @@ resources:
                                   effect: Allow
                                   resource: arn:aws:s3:::example-bucket/*
                             version: "2012-10-17"
+                    tags:
+                        - key: example-key
+                          value: example-value
                   resourcePolicy:
                     policyDocument:
                         statement:
@@ -357,10 +399,26 @@ resources:
             streamSpecification:
                 streamViewType: example-stream-view-type
             tableName: example-table-name
+            tableType: GlobalTableReplica
             timeToLiveSpecification:
                 attributeName: example-attribute-name
                 enabled: false
-            warmThroughput: example-warm-throughput
+            vectorIndexes:
+                - dimensions: 1
+                  distanceFunction: COSINE
+                  indexName: example-index-name
+                  projection:
+                    nonKeyAttributes:
+                        - example-non-key-attribute
+                    projectionType: example-projection-type
+                  searchSchema:
+                    - attributeName: example-attribute-name
+                      searchSchemaElementType: HASH
+                  vectorAttribute:
+                    attributeName: example-attribute-name
+            warmThroughput:
+                readUnitsPerSecond: 1
+                writeUnitsPerSecond: 1
             writeOnDemandThroughputSettings:
                 maxWriteRequestUnits: 1
             writeProvisionedThroughputSettings:
@@ -413,7 +471,10 @@ resources:
             "readProvisionedThroughputSettings": {
               "readCapacityUnits": 1
             },
-            "warmThroughput": "example-warm-throughput",
+            "warmThroughput": {
+              "readUnitsPerSecond": 1,
+              "writeUnitsPerSecond": 1
+            },
             "writeOnDemandThroughputSettings": {
               "maxWriteRequestUnits": 1
             },
@@ -475,6 +536,7 @@ resources:
               "mode": "ACCESSED_AND_THROTTLED_KEYS"
             },
             "deletionProtectionEnabled": false,
+            "disassociationProtectionEnabled": false,
             "globalSecondaryIndexes": [
               {
                 "contributorInsightsSpecification": {
@@ -542,7 +604,13 @@ resources:
                   ],
                   "version": "2012-10-17"
                 }
-              }
+              },
+              "tags": [
+                {
+                  "key": "example-key",
+                  "value": "example-value"
+                }
+              ]
             },
             "resourcePolicy": {
               "policyDocument": {
@@ -578,11 +646,37 @@ resources:
           "streamViewType": "example-stream-view-type"
         },
         "tableName": "example-table-name",
+        "tableType": "GlobalTableReplica",
         "timeToLiveSpecification": {
           "attributeName": "example-attribute-name",
           "enabled": false
         },
-        "warmThroughput": "example-warm-throughput",
+        "vectorIndexes": [
+          {
+            "dimensions": 1,
+            "distanceFunction": "COSINE",
+            "indexName": "example-index-name",
+            "projection": {
+              "nonKeyAttributes": [
+                "example-non-key-attribute"
+              ],
+              "projectionType": "example-projection-type"
+            },
+            "searchSchema": [
+              {
+                "attributeName": "example-attribute-name",
+                "searchSchemaElementType": "HASH"
+              }
+            ],
+            "vectorAttribute": {
+              "attributeName": "example-attribute-name"
+            }
+          }
+        ],
+        "warmThroughput": {
+          "readUnitsPerSecond": 1,
+          "writeUnitsPerSecond": 1
+        },
         "writeOnDemandThroughputSettings": {
           "maxWriteRequestUnits": 1
         },

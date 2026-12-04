@@ -82,6 +82,7 @@ func kinesisStreamDataSourceExportFields() map[string]*provider.DataSourceSpecSc
 		"desiredShardLevelMetrics":          {Type: provider.DataSourceSpecTypeArray},
 		"maxRecordSizeInKiB":                {Type: provider.DataSourceSpecTypeInteger},
 		"name":                              {Type: provider.DataSourceSpecTypeString},
+		"recordDistributionStrategy":        {Type: provider.DataSourceSpecTypeString},
 		"retentionPeriodHours":              {Type: provider.DataSourceSpecTypeInteger},
 		"shardCount":                        {Type: provider.DataSourceSpecTypeInteger},
 		"streamEncryption.encryptionType":   {Type: provider.DataSourceSpecTypeString},

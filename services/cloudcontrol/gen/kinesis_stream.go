@@ -81,6 +81,12 @@ func kinesisStreamSchema() *provider.ResourceDefinitionsSchema {
 				MinLength:           1,
 				MaxLength:           128,
 			},
+			"recordDistributionStrategy": &provider.ResourceDefinitionsSchema{
+				Type:          provider.ResourceDefinitionsSchemaTypeString,
+				Description:   "The record distribution strategy for the stream. This property can ONLY be set when StreamMode is ON_DEMAND",
+				Nullable:      true,
+				AllowedValues: []*core.MappingNode{core.MappingNodeFromString("AUTO"), core.MappingNodeFromString("USER_PARTITION_KEY")},
+			},
 			"retentionPeriodHours": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeInteger,
 				Description: "The number of hours for the data records that are stored in shards to remain accessible.",

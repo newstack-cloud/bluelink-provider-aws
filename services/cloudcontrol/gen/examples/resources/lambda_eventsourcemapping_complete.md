@@ -84,6 +84,7 @@ resource eventSourceMapping: aws/lambda/eventSourceMapping {
         }
         selfManagedKafkaEventSourceConfig = {
             consumerGroupId = "example-consumer-group-id",
+            consumptionMode = "Stream",
             schemaRegistryConfig = {
                 accessConfigs = [
                     {
@@ -181,6 +182,7 @@ resources:
                         - example-kafka-bootstrap-server
             selfManagedKafkaEventSourceConfig:
                 consumerGroupId: example-consumer-group-id
+                consumptionMode: Stream
                 schemaRegistryConfig:
                     accessConfigs:
                         - type: BASIC_AUTH
@@ -288,6 +290,7 @@ resources:
         },
         "selfManagedKafkaEventSourceConfig": {
           "consumerGroupId": "example-consumer-group-id",
+          "consumptionMode": "Stream",
           "schemaRegistryConfig": {
             "accessConfigs": [
               {

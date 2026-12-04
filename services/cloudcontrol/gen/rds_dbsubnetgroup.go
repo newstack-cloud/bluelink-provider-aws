@@ -27,12 +27,12 @@ func rdsDBSubnetGroupResource(
 			FormattedExamples:    readExamples("rds_dbsubnetgroup"),
 			Meta: cloudcontrol.CCResourceMeta{
 				PrimaryIdentifierField: "dbSubnetGroupName",
-				ComputedFields:         nil,
+				ComputedFields:         []string{"dbSubnetGroupArn"},
 				CreateOnlyFields:       []string{"dbSubnetGroupName"},
 				WriteOnlyFields:        nil,
 				TagPropertyName:        "tags",
 				TagShape:               cloudcontrol.TagShapeKeyValueList,
-				FieldNameOverrides:     map[string]string{"dbSubnetGroupDescription": "DBSubnetGroupDescription", "dbSubnetGroupName": "DBSubnetGroupName"},
+				FieldNameOverrides:     map[string]string{"dbSubnetGroupArn": "DBSubnetGroupArn", "dbSubnetGroupDescription": "DBSubnetGroupDescription", "dbSubnetGroupName": "DBSubnetGroupName"},
 			},
 		},
 		cloudControlServiceFactory,
@@ -48,6 +48,11 @@ func rdsDBSubnetGroupSchema() *provider.ResourceDefinitionsSchema {
 		Description: "The RDS dbsubnet group resource creates a database subnet group. Subnet groups must contain at least two subnets in two different Availability Zones in the same region. \n For more information, see [Working with DB subnet groups](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_VPC.WorkingWithRDSInstanceinaVPC.html#USER_VPC.Subnets) in the *Amazon RDS User Guide*.",
 		Required:    []string{"dbSubnetGroupDescription", "subnetIds"},
 		Attributes: map[string]*provider.ResourceDefinitionsSchema{
+			"dbSubnetGroupArn": &provider.ResourceDefinitionsSchema{
+				Type:     provider.ResourceDefinitionsSchemaTypeString,
+				Nullable: true,
+				Computed: true,
+			},
 			"dbSubnetGroupDescription": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeString,
 				Description: "The description for the DB subnet group.",

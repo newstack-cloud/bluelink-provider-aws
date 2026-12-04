@@ -63,12 +63,42 @@ func GeneratedResources(
 			resourceGroupTaggingServiceFactory,
 			awsConfigStore,
 		),
+		"aws/applicationautoscaling/scalableTarget": applicationautoscalingScalableTargetResource(
+			cloudControlServiceFactory,
+			resourceGroupTaggingServiceFactory,
+			awsConfigStore,
+		),
+		"aws/applicationautoscaling/scalingPolicy": applicationautoscalingScalingPolicyResource(
+			cloudControlServiceFactory,
+			resourceGroupTaggingServiceFactory,
+			awsConfigStore,
+		),
 		"aws/dynamodb/globalTable": dynamodbGlobalTableResource(
 			cloudControlServiceFactory,
 			resourceGroupTaggingServiceFactory,
 			awsConfigStore,
 		),
 		"aws/dynamodb/table": dynamodbTableResource(
+			cloudControlServiceFactory,
+			resourceGroupTaggingServiceFactory,
+			awsConfigStore,
+		),
+		"aws/ecr/repository": ecrRepositoryResource(
+			cloudControlServiceFactory,
+			resourceGroupTaggingServiceFactory,
+			awsConfigStore,
+		),
+		"aws/ecs/cluster": ecsClusterResource(
+			cloudControlServiceFactory,
+			resourceGroupTaggingServiceFactory,
+			awsConfigStore,
+		),
+		"aws/ecs/service": ecsServiceResource(
+			cloudControlServiceFactory,
+			resourceGroupTaggingServiceFactory,
+			awsConfigStore,
+		),
+		"aws/ecs/taskDefinition": ecsTaskDefinitionResource(
 			cloudControlServiceFactory,
 			resourceGroupTaggingServiceFactory,
 			awsConfigStore,
@@ -89,6 +119,26 @@ func GeneratedResources(
 			awsConfigStore,
 		),
 		"aws/elasticache/userGroup": elasticacheUserGroupResource(
+			cloudControlServiceFactory,
+			resourceGroupTaggingServiceFactory,
+			awsConfigStore,
+		),
+		"aws/elasticloadbalancingv2/listener": elasticloadbalancingv2ListenerResource(
+			cloudControlServiceFactory,
+			resourceGroupTaggingServiceFactory,
+			awsConfigStore,
+		),
+		"aws/elasticloadbalancingv2/listenerRule": elasticloadbalancingv2ListenerRuleResource(
+			cloudControlServiceFactory,
+			resourceGroupTaggingServiceFactory,
+			awsConfigStore,
+		),
+		"aws/elasticloadbalancingv2/loadBalancer": elasticloadbalancingv2LoadBalancerResource(
+			cloudControlServiceFactory,
+			resourceGroupTaggingServiceFactory,
+			awsConfigStore,
+		),
+		"aws/elasticloadbalancingv2/targetGroup": elasticloadbalancingv2TargetGroupResource(
 			cloudControlServiceFactory,
 			resourceGroupTaggingServiceFactory,
 			awsConfigStore,

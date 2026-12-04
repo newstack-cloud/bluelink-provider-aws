@@ -60,8 +60,265 @@ func eventsConnectionSchema() *provider.ResourceDefinitionsSchema {
 				Pattern:     "^arn:aws([a-z]|\\-)*:events:([a-z]|\\d|\\-)*:([0-9]{12})?:connection\\/[\\.\\-_A-Za-z0-9]+$",
 			},
 			"authParameters": &provider.ResourceDefinitionsSchema{
-				Type:     provider.ResourceDefinitionsSchemaTypeString,
-				Nullable: true,
+				Type:        provider.ResourceDefinitionsSchemaTypeObject,
+				Label:       "Auth Parameters",
+				Description: "Set exactly one of `basicAuthParameters`, `oAuthParameters` or `apiKeyAuthParameters`.",
+				Nullable:    true,
+				Attributes: map[string]*provider.ResourceDefinitionsSchema{
+					"apiKeyAuthParameters": &provider.ResourceDefinitionsSchema{
+						Type:     provider.ResourceDefinitionsSchemaTypeObject,
+						Label:    "Api Key Auth Parameters",
+						Nullable: true,
+						Required: []string{"apiKeyName", "apiKeyValue"},
+						Attributes: map[string]*provider.ResourceDefinitionsSchema{
+							"apiKeyName": &provider.ResourceDefinitionsSchema{
+								Type:    provider.ResourceDefinitionsSchemaTypeString,
+								Pattern: "^[ \\t]*[^\\x00-\\x1F\\x7F]+([ \\t]+[^\\x00-\\x1F\\x7F]+)*[ \\t]*$",
+							},
+							"apiKeyValue": &provider.ResourceDefinitionsSchema{
+								Type:        provider.ResourceDefinitionsSchemaTypeString,
+								Sensitive:   true,
+								IgnoreDrift: true,
+								Pattern:     "^[ \\t]*[^\\x00-\\x1F\\x7F]+([ \\t]+[^\\x00-\\x1F\\x7F]+)*[ \\t]*$",
+							},
+						},
+					},
+					"basicAuthParameters": &provider.ResourceDefinitionsSchema{
+						Type:     provider.ResourceDefinitionsSchemaTypeObject,
+						Label:    "Basic Auth Parameters",
+						Nullable: true,
+						Required: []string{"password", "username"},
+						Attributes: map[string]*provider.ResourceDefinitionsSchema{
+							"password": &provider.ResourceDefinitionsSchema{
+								Type:        provider.ResourceDefinitionsSchemaTypeString,
+								Sensitive:   true,
+								IgnoreDrift: true,
+								Pattern:     "^[ \\t]*[^\\x00-\\x1F\\x7F]+([ \\t]+[^\\x00-\\x1F\\x7F]+)*[ \\t]*$",
+							},
+							"username": &provider.ResourceDefinitionsSchema{
+								Type:    provider.ResourceDefinitionsSchemaTypeString,
+								Pattern: "^[ \\t]*[^\\x00-\\x1F\\x7F]+([ \\t]+[^\\x00-\\x1F\\x7F]+)*[ \\t]*$",
+							},
+						},
+					},
+					"connectivityParameters": &provider.ResourceDefinitionsSchema{
+						Type:     provider.ResourceDefinitionsSchemaTypeObject,
+						Label:    "Connectivity Parameters",
+						Nullable: true,
+						Required: []string{"resourceParameters"},
+						Attributes: map[string]*provider.ResourceDefinitionsSchema{
+							"resourceParameters": &provider.ResourceDefinitionsSchema{
+								Type:     provider.ResourceDefinitionsSchemaTypeObject,
+								Label:    "Resource Parameters",
+								Required: []string{"resourceConfigurationArn"},
+								Attributes: map[string]*provider.ResourceDefinitionsSchema{
+									"resourceAssociationArn": &provider.ResourceDefinitionsSchema{
+										Type:      provider.ResourceDefinitionsSchemaTypeString,
+										Nullable:  true,
+										Computed:  true,
+										Pattern:   "^arn:[a-z0-9\\-]+:vpc-lattice:[a-zA-Z0-9\\-]+:\\d{12}:servicenetworkresourceassociation/snra-[0-9a-z]{17}$",
+										MinLength: 20,
+										MaxLength: 2048,
+									},
+									"resourceConfigurationArn": &provider.ResourceDefinitionsSchema{
+										Type:      provider.ResourceDefinitionsSchemaTypeString,
+										Pattern:   "^arn:[a-z0-9f\\-]+:vpc-lattice:[a-zA-Z0-9\\-]+:\\d{12}:resourceconfiguration/rcfg-[0-9a-z]{17}$",
+										MaxLength: 2048,
+									},
+								},
+							},
+						},
+					},
+					"invocationHttpParameters": &provider.ResourceDefinitionsSchema{
+						Type:        provider.ResourceDefinitionsSchemaTypeObject,
+						Label:       "Invocation Http Parameters",
+						Nullable:    true,
+						Sensitive:   true,
+						IgnoreDrift: true,
+						Attributes: map[string]*provider.ResourceDefinitionsSchema{
+							"bodyParameters": &provider.ResourceDefinitionsSchema{
+								Type:     provider.ResourceDefinitionsSchemaTypeArray,
+								Label:    "Body Parameters",
+								Nullable: true,
+								Items: &provider.ResourceDefinitionsSchema{
+									Type:     provider.ResourceDefinitionsSchemaTypeObject,
+									Label:    "Body Parameters",
+									Required: []string{"key", "value"},
+									Attributes: map[string]*provider.ResourceDefinitionsSchema{
+										"isValueSecret": &provider.ResourceDefinitionsSchema{
+											Type:     provider.ResourceDefinitionsSchemaTypeBoolean,
+											Nullable: true,
+										},
+										"key": &provider.ResourceDefinitionsSchema{
+											Type: provider.ResourceDefinitionsSchemaTypeString,
+										},
+										"value": &provider.ResourceDefinitionsSchema{
+											Type: provider.ResourceDefinitionsSchemaTypeString,
+										},
+									},
+								},
+							},
+							"headerParameters": &provider.ResourceDefinitionsSchema{
+								Type:     provider.ResourceDefinitionsSchemaTypeArray,
+								Label:    "Header Parameters",
+								Nullable: true,
+								Items: &provider.ResourceDefinitionsSchema{
+									Type:     provider.ResourceDefinitionsSchemaTypeObject,
+									Label:    "Header Parameters",
+									Required: []string{"key", "value"},
+									Attributes: map[string]*provider.ResourceDefinitionsSchema{
+										"isValueSecret": &provider.ResourceDefinitionsSchema{
+											Type:     provider.ResourceDefinitionsSchemaTypeBoolean,
+											Nullable: true,
+										},
+										"key": &provider.ResourceDefinitionsSchema{
+											Type: provider.ResourceDefinitionsSchemaTypeString,
+										},
+										"value": &provider.ResourceDefinitionsSchema{
+											Type: provider.ResourceDefinitionsSchemaTypeString,
+										},
+									},
+								},
+							},
+							"queryStringParameters": &provider.ResourceDefinitionsSchema{
+								Type:     provider.ResourceDefinitionsSchemaTypeArray,
+								Label:    "Query String Parameters",
+								Nullable: true,
+								Items: &provider.ResourceDefinitionsSchema{
+									Type:     provider.ResourceDefinitionsSchemaTypeObject,
+									Label:    "Query String Parameters",
+									Required: []string{"key", "value"},
+									Attributes: map[string]*provider.ResourceDefinitionsSchema{
+										"isValueSecret": &provider.ResourceDefinitionsSchema{
+											Type:     provider.ResourceDefinitionsSchemaTypeBoolean,
+											Nullable: true,
+										},
+										"key": &provider.ResourceDefinitionsSchema{
+											Type: provider.ResourceDefinitionsSchemaTypeString,
+										},
+										"value": &provider.ResourceDefinitionsSchema{
+											Type: provider.ResourceDefinitionsSchemaTypeString,
+										},
+									},
+								},
+							},
+						},
+					},
+					"oAuthParameters": &provider.ResourceDefinitionsSchema{
+						Type:     provider.ResourceDefinitionsSchemaTypeObject,
+						Label:    "OAuth Parameters",
+						Nullable: true,
+						Required: []string{"authorizationEndpoint", "clientParameters", "httpMethod"},
+						Attributes: map[string]*provider.ResourceDefinitionsSchema{
+							"authorizationEndpoint": &provider.ResourceDefinitionsSchema{
+								Type:      provider.ResourceDefinitionsSchemaTypeString,
+								Pattern:   "^((%[0-9A-Fa-f]{2}|[-()_.!~*';/?:@\\x26=+$,A-Za-z0-9])+)([).!';/?:,])?$",
+								MinLength: 1,
+								MaxLength: 2048,
+							},
+							"clientParameters": &provider.ResourceDefinitionsSchema{
+								Type:     provider.ResourceDefinitionsSchemaTypeObject,
+								Label:    "Client Parameters",
+								Required: []string{"clientID", "clientSecret"},
+								Attributes: map[string]*provider.ResourceDefinitionsSchema{
+									"clientID": &provider.ResourceDefinitionsSchema{
+										Type:    provider.ResourceDefinitionsSchemaTypeString,
+										Pattern: "^[ \\t]*[^\\x00-\\x1F\\x7F]+([ \\t]+[^\\x00-\\x1F\\x7F]+)*[ \\t]*$",
+									},
+									"clientSecret": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeString,
+										Sensitive:   true,
+										IgnoreDrift: true,
+										Pattern:     "^[ \\t]*[^\\x00-\\x1F\\x7F]+([ \\t]+[^\\x00-\\x1F\\x7F]+)*[ \\t]*$",
+									},
+								},
+							},
+							"httpMethod": &provider.ResourceDefinitionsSchema{
+								Type:          provider.ResourceDefinitionsSchemaTypeString,
+								AllowedValues: []*core.MappingNode{core.MappingNodeFromString("GET"), core.MappingNodeFromString("POST"), core.MappingNodeFromString("PUT")},
+							},
+							"oAuthHttpParameters": &provider.ResourceDefinitionsSchema{
+								Type:     provider.ResourceDefinitionsSchemaTypeObject,
+								Label:    "OAuth Http Parameters",
+								Nullable: true,
+								Attributes: map[string]*provider.ResourceDefinitionsSchema{
+									"bodyParameters": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeArray,
+										Label:       "Body Parameters",
+										Nullable:    true,
+										Sensitive:   true,
+										IgnoreDrift: true,
+										Items: &provider.ResourceDefinitionsSchema{
+											Type:     provider.ResourceDefinitionsSchemaTypeObject,
+											Label:    "Body Parameters",
+											Required: []string{"key", "value"},
+											Attributes: map[string]*provider.ResourceDefinitionsSchema{
+												"isValueSecret": &provider.ResourceDefinitionsSchema{
+													Type:     provider.ResourceDefinitionsSchemaTypeBoolean,
+													Nullable: true,
+												},
+												"key": &provider.ResourceDefinitionsSchema{
+													Type: provider.ResourceDefinitionsSchemaTypeString,
+												},
+												"value": &provider.ResourceDefinitionsSchema{
+													Type: provider.ResourceDefinitionsSchemaTypeString,
+												},
+											},
+										},
+									},
+									"headerParameters": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeArray,
+										Label:       "Header Parameters",
+										Nullable:    true,
+										Sensitive:   true,
+										IgnoreDrift: true,
+										Items: &provider.ResourceDefinitionsSchema{
+											Type:     provider.ResourceDefinitionsSchemaTypeObject,
+											Label:    "Header Parameters",
+											Required: []string{"key", "value"},
+											Attributes: map[string]*provider.ResourceDefinitionsSchema{
+												"isValueSecret": &provider.ResourceDefinitionsSchema{
+													Type:     provider.ResourceDefinitionsSchemaTypeBoolean,
+													Nullable: true,
+												},
+												"key": &provider.ResourceDefinitionsSchema{
+													Type: provider.ResourceDefinitionsSchemaTypeString,
+												},
+												"value": &provider.ResourceDefinitionsSchema{
+													Type: provider.ResourceDefinitionsSchemaTypeString,
+												},
+											},
+										},
+									},
+									"queryStringParameters": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeArray,
+										Label:       "Query String Parameters",
+										Nullable:    true,
+										Sensitive:   true,
+										IgnoreDrift: true,
+										Items: &provider.ResourceDefinitionsSchema{
+											Type:     provider.ResourceDefinitionsSchemaTypeObject,
+											Label:    "Query String Parameters",
+											Required: []string{"key", "value"},
+											Attributes: map[string]*provider.ResourceDefinitionsSchema{
+												"isValueSecret": &provider.ResourceDefinitionsSchema{
+													Type:     provider.ResourceDefinitionsSchemaTypeBoolean,
+													Nullable: true,
+												},
+												"key": &provider.ResourceDefinitionsSchema{
+													Type: provider.ResourceDefinitionsSchemaTypeString,
+												},
+												"value": &provider.ResourceDefinitionsSchema{
+													Type: provider.ResourceDefinitionsSchemaTypeString,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+					},
+				},
 			},
 			"authorizationType": &provider.ResourceDefinitionsSchema{
 				Type:          provider.ResourceDefinitionsSchemaTypeString,

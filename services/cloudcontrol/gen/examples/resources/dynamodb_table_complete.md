@@ -47,7 +47,10 @@ resource table: aws/dynamodb/table {
                     readCapacityUnits = 1,
                     writeCapacityUnits = 1
                 },
-                warmThroughput = "example-warm-throughput"
+                warmThroughput = {
+                    readUnitsPerSecond = 1,
+                    writeUnitsPerSecond = 1
+                }
             }
         ]
         importSourceSpecification = {
@@ -140,7 +143,13 @@ resource table: aws/dynamodb/table {
                     version = "2012-10-17"
                 }
             },
-            streamViewType = "example-stream-view-type"
+            streamViewType = "example-stream-view-type",
+            tags = [
+                {
+                    key = "example-key",
+                    value = "example-value"
+                }
+            ]
         }
         tableClass = "example-table-class"
         tableName = "orders"
@@ -154,7 +163,32 @@ resource table: aws/dynamodb/table {
             attributeName = "example-attribute-name",
             enabled = false
         }
-        warmThroughput = "example-warm-throughput"
+        vectorIndexes = [
+            {
+                dimensions = 1,
+                distanceFunction = "COSINE",
+                indexName = "example-index-name",
+                projection = {
+                    nonKeyAttributes = [
+                        "example-non-key-attribute"
+                    ],
+                    projectionType = "example-projection-type"
+                },
+                searchSchema = [
+                    {
+                        attributeName = "example-attribute-name",
+                        searchSchemaElementType = "HASH"
+                    }
+                ],
+                vectorAttribute = {
+                    attributeName = "example-attribute-name"
+                }
+            }
+        ]
+        warmThroughput = {
+            readUnitsPerSecond = 1,
+            writeUnitsPerSecond = 1
+        }
     }
 }
 ```
@@ -193,7 +227,9 @@ resources:
                   provisionedThroughput:
                     readCapacityUnits: 1
                     writeCapacityUnits: 1
-                  warmThroughput: example-warm-throughput
+                  warmThroughput:
+                    readUnitsPerSecond: 1
+                    writeUnitsPerSecond: 1
             importSourceSpecification:
                 inputCompressionType: example-input-compression-type
                 inputFormat: example-input-format
@@ -252,6 +288,9 @@ resources:
                               resource: arn:aws:s3:::example-bucket/*
                         version: "2012-10-17"
                 streamViewType: example-stream-view-type
+                tags:
+                    - key: example-key
+                      value: example-value
             tableClass: example-table-class
             tableName: orders
             tags:
@@ -260,7 +299,22 @@ resources:
             timeToLiveSpecification:
                 attributeName: example-attribute-name
                 enabled: false
-            warmThroughput: example-warm-throughput
+            vectorIndexes:
+                - dimensions: 1
+                  distanceFunction: COSINE
+                  indexName: example-index-name
+                  projection:
+                    nonKeyAttributes:
+                        - example-non-key-attribute
+                    projectionType: example-projection-type
+                  searchSchema:
+                    - attributeName: example-attribute-name
+                      searchSchemaElementType: HASH
+                  vectorAttribute:
+                    attributeName: example-attribute-name
+            warmThroughput:
+                readUnitsPerSecond: 1
+                writeUnitsPerSecond: 1
 ```
 
 ```javascript
@@ -312,7 +366,10 @@ resources:
               "readCapacityUnits": 1,
               "writeCapacityUnits": 1
             },
-            "warmThroughput": "example-warm-throughput"
+            "warmThroughput": {
+              "readUnitsPerSecond": 1,
+              "writeUnitsPerSecond": 1
+            }
           }
         ],
         "importSourceSpecification": {
@@ -405,7 +462,13 @@ resources:
               "version": "2012-10-17"
             }
           },
-          "streamViewType": "example-stream-view-type"
+          "streamViewType": "example-stream-view-type",
+          "tags": [
+            {
+              "key": "example-key",
+              "value": "example-value"
+            }
+          ]
         },
         "tableClass": "example-table-class",
         "tableName": "orders",
@@ -419,7 +482,32 @@ resources:
           "attributeName": "example-attribute-name",
           "enabled": false
         },
-        "warmThroughput": "example-warm-throughput"
+        "vectorIndexes": [
+          {
+            "dimensions": 1,
+            "distanceFunction": "COSINE",
+            "indexName": "example-index-name",
+            "projection": {
+              "nonKeyAttributes": [
+                "example-non-key-attribute"
+              ],
+              "projectionType": "example-projection-type"
+            },
+            "searchSchema": [
+              {
+                "attributeName": "example-attribute-name",
+                "searchSchemaElementType": "HASH"
+              }
+            ],
+            "vectorAttribute": {
+              "attributeName": "example-attribute-name"
+            }
+          }
+        ],
+        "warmThroughput": {
+          "readUnitsPerSecond": 1,
+          "writeUnitsPerSecond": 1
+        }
       }
     }
   }

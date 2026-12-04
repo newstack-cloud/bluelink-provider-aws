@@ -98,6 +98,7 @@ resource dBCluster: aws/rds/dbCluster {
         vpcSecurityGroupIds = [
             "example-vpc-security-group-id"
         ]
+        withExpressConfiguration = false
     }
 }
 ```
@@ -188,6 +189,7 @@ resources:
             useLatestRestorableTime: false
             vpcSecurityGroupIds:
                 - example-vpc-security-group-id
+            withExpressConfiguration: false
 ```
 
 ```javascript
@@ -289,7 +291,8 @@ resources:
         "useLatestRestorableTime": false,
         "vpcSecurityGroupIds": [
           "example-vpc-security-group-id"
-        ]
+        ],
+        "withExpressConfiguration": false
       }
     }
   }

@@ -27,6 +27,7 @@ resource topic: aws/sns/topic {
         fifoThroughputScope = "example-fifo-throughput-scope"
         fifoTopic = false
         kmsMasterKeyId = "example-kms-master-key-id"
+        maximumMessageSize = 1024
         signatureVersion = "example-signature-version"
         subscription = [
             {
@@ -68,6 +69,7 @@ resources:
             fifoThroughputScope: example-fifo-throughput-scope
             fifoTopic: false
             kmsMasterKeyId: example-kms-master-key-id
+            maximumMessageSize: 1024
             signatureVersion: example-signature-version
             subscription:
                 - endpoint: example-endpoint
@@ -108,6 +110,7 @@ resources:
         "fifoThroughputScope": "example-fifo-throughput-scope",
         "fifoTopic": false,
         "kmsMasterKeyId": "example-kms-master-key-id",
+        "maximumMessageSize": 1024,
         "signatureVersion": "example-signature-version",
         "subscription": [
           {

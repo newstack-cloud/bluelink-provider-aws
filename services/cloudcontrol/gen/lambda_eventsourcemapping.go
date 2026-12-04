@@ -81,9 +81,9 @@ func lambdaEventSourceMappingSchema() *provider.ResourceDefinitionsSchema {
 									Attributes: map[string]*provider.ResourceDefinitionsSchema{
 										"type": &provider.ResourceDefinitionsSchema{
 											Type:          provider.ResourceDefinitionsSchemaTypeString,
-											Description:   "The type of authentication Lambda uses to access your schema registry.",
+											Description:   "The type of authentication Lambda uses to access your schema registry. \n + `BASIC_AUTH` – The Secrets Manager ARN of your secret key used for basic authentication with your Confluent schema registry.\n + `CLIENT_CERTIFICATE_TLS_AUTH` – The Secrets Manager ARN of your secret key containing the certificate chain (X.509 PEM), private key (PKCS#8 PEM), and private key password (optional) used for mutual TLS authentication with your Confluent schema registry.\n + `SERVER_ROOT_CA_CERTIFICATE` – The Secrets Manager ARN of your secret key containing the root CA certificate (X.509 PEM) used for TLS encryption with your Confluent schema registry.\n + `OAUTHBEARER_AUTH` – The Secrets Manager ARN of your secret key containing the OAuth 2.0 credentials that Lambda uses to acquire an access token for your Confluent schema registry. For the contents of the secret, see [Configuring the OAuth secret](https://docs.aws.amazon.com/lambda/latest/dg/kafka-cluster-auth.html#smaa-auth-oauth-secret).",
 											Nullable:      true,
-											AllowedValues: []*core.MappingNode{core.MappingNodeFromString("BASIC_AUTH"), core.MappingNodeFromString("CLIENT_CERTIFICATE_TLS_AUTH"), core.MappingNodeFromString("SERVER_ROOT_CA_CERTIFICATE")},
+											AllowedValues: []*core.MappingNode{core.MappingNodeFromString("BASIC_AUTH"), core.MappingNodeFromString("CLIENT_CERTIFICATE_TLS_AUTH"), core.MappingNodeFromString("SERVER_ROOT_CA_CERTIFICATE"), core.MappingNodeFromString("OAUTHBEARER_AUTH")},
 										},
 										"uri": &provider.ResourceDefinitionsSchema{
 											Type:        provider.ResourceDefinitionsSchemaTypeString,
@@ -135,7 +135,7 @@ func lambdaEventSourceMappingSchema() *provider.ResourceDefinitionsSchema {
 			},
 			"batchSize": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeInteger,
-				Description: "The maximum number of records in each batch that Lambda pulls from your stream or queue and sends to your function. Lambda passes all of the records in the batch to the function in a single call, up to the payload limit for synchronous invocation (6 MB).\n + *Amazon Kinesis* ? Default 100. Max 10,000.\n + *Amazon DynamoDB Streams* ? Default 100. Max 10,000.\n + *Amazon Simple Queue Service* ? Default 10. For standard queues the max is 10,000. For FIFO queues the max is 10.\n + *Amazon Managed Streaming for Apache Kafka* ? Default 100. Max 10,000.\n + *Self-managed Apache Kafka* ? Default 100. Max 10,000.\n + *Amazon MQ (ActiveMQ and RabbitMQ)* ? Default 100. Max 10,000.\n + *DocumentDB* ? Default 100. Max 10,000.",
+				Description: "The maximum number of records in each batch that Lambda pulls from your stream or queue and sends to your function. Lambda passes all of the records in the batch to the function in a single call, up to the payload limit for synchronous invocation (6 MB).\n + *Amazon Kinesis* – Default 100. Max 10,000.\n + *Amazon DynamoDB Streams* – Default 100. Max 10,000.\n + *Amazon Simple Queue Service* – Default 10. For standard queues the max is 10,000. For FIFO queues the max is 10.\n + *Amazon Managed Streaming for Apache Kafka* – Default 100. Max 10,000.\n + *Self-managed Apache Kafka* – Default 100. Max 10,000.\n + *Amazon MQ (ActiveMQ and RabbitMQ)* – Default 100. Max 10,000.\n + *DocumentDB* – Default 100. Max 10,000.",
 				Nullable:    true,
 				Minimum:     core.ScalarFromInt(1),
 				Maximum:     core.ScalarFromInt(10000),
@@ -159,7 +159,7 @@ func lambdaEventSourceMappingSchema() *provider.ResourceDefinitionsSchema {
 						Attributes: map[string]*provider.ResourceDefinitionsSchema{
 							"destination": &provider.ResourceDefinitionsSchema{
 								Type:        provider.ResourceDefinitionsSchemaTypeString,
-								Description: "The Amazon Resource Name (ARN) of the destination resource.\n To retain records of unsuccessful [asynchronous invocations](https://docs.aws.amazon.com/lambda/latest/dg/invocation-async.html#invocation-async-destinations), you can configure an Amazon SNS topic, Amazon SQS queue, Amazon S3 bucket, Lambda function, or Amazon EventBridge event bus as the destination.\n Amazon SNS destinations have a message size limit of 256 KB. If the combined size of the function request and response payload exceeds the limit, Lambda will drop the payload when sending `OnFailure` event to the destination. For details on this behavior, refer to [Retaining records of asynchronous invocations](https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-retain-records.html).\n To retain records of failed invocations from [Kinesis](https://docs.aws.amazon.com/lambda/latest/dg/with-kinesis.html), [DynamoDB](https://docs.aws.amazon.com/lambda/latest/dg/with-ddb.html), [self-managed Kafka](https://docs.aws.amazon.com/lambda/latest/dg/with-kafka.html#services-smaa-onfailure-destination) or [Amazon MSK](https://docs.aws.amazon.com/lambda/latest/dg/with-msk.html#services-msk-onfailure-destination), you can configure an Amazon SNS topic, Amazon SQS queue, or Amazon S3 bucket as the destination.",
+								Description: "The Amazon Resource Name (ARN) of the destination resource.\n To retain records of failed invocations from [Kinesis](https://docs.aws.amazon.com/lambda/latest/dg/with-kinesis.html), [DynamoDB](https://docs.aws.amazon.com/lambda/latest/dg/with-ddb.html), [self-managed Apache Kafka](https://docs.aws.amazon.com/lambda/latest/dg/kafka-on-failure.html), or [Amazon MSK](https://docs.aws.amazon.com/lambda/latest/dg/kafka-on-failure.html), you can configure an Amazon SNS topic, Amazon SQS queue, Amazon S3 bucket, or Kafka topic as the destination.\n Amazon SNS destinations have a message size limit of 256 KB. If the combined size of the function request and response payload exceeds the limit, Lambda will drop the payload when sending `OnFailure` event to the destination. For details on this behavior, refer to [Retaining records of asynchronous invocations](https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-retain-records.html).\n To retain records of failed invocations from [Kinesis](https://docs.aws.amazon.com/lambda/latest/dg/with-kinesis.html), [DynamoDB](https://docs.aws.amazon.com/lambda/latest/dg/with-ddb.html), [self-managed Kafka](https://docs.aws.amazon.com/lambda/latest/dg/with-kafka.html#services-smaa-onfailure-destination) or [Amazon MSK](https://docs.aws.amazon.com/lambda/latest/dg/with-msk.html#services-msk-onfailure-destination), you can configure an Amazon SNS topic, Amazon SQS queue, or Amazon S3 bucket as the destination.",
 								Nullable:    true,
 								Pattern:     "^$|kafka://([^.]([a-zA-Z0-9\\-_.]{0,248}))|arn:(aws[a-zA-Z0-9-]*):([a-zA-Z0-9\\-])+:((eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1})?:(\\d{12})?:(.*)",
 								MinLength:   12,
@@ -204,7 +204,7 @@ func lambdaEventSourceMappingSchema() *provider.ResourceDefinitionsSchema {
 			},
 			"eventSourceArn": &provider.ResourceDefinitionsSchema{
 				Type:         provider.ResourceDefinitionsSchemaTypeString,
-				Description:  "The Amazon Resource Name (ARN) of the event source.\n + *Amazon Kinesis* ? The ARN of the data stream or a stream consumer.\n + *Amazon DynamoDB Streams* ? The ARN of the stream.\n + *Amazon Simple Queue Service* ? The ARN of the queue.\n + *Amazon Managed Streaming for Apache Kafka* ? The ARN of the cluster or the ARN of the VPC connection (for [cross-account event source mappings](https://docs.aws.amazon.com/lambda/latest/dg/with-msk.html#msk-multi-vpc)).\n + *Amazon MQ* ? The ARN of the broker.\n + *Amazon DocumentDB* ? The ARN of the DocumentDB change stream.",
+				Description:  "The Amazon Resource Name (ARN) of the event source.\n + *Amazon Kinesis* – The ARN of the data stream or a stream consumer.\n + *Amazon DynamoDB Streams* – The ARN of the stream.\n + *Amazon Simple Queue Service* – The ARN of the queue.\n + *Amazon Managed Streaming for Apache Kafka* – The ARN of the cluster or the ARN of the VPC connection (for [cross-account event source mappings](https://docs.aws.amazon.com/lambda/latest/dg/with-msk.html#msk-multi-vpc)).\n + *Amazon MQ* – The ARN of the broker.\n + *Amazon DocumentDB* – The ARN of the DocumentDB change stream.",
 				Nullable:     true,
 				MustRecreate: true,
 				Pattern:      "arn:(aws[a-zA-Z0-9-]*):([a-zA-Z0-9\\-])+:((eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1})?:(\\d{12})?:(.*)",
@@ -250,7 +250,7 @@ func lambdaEventSourceMappingSchema() *provider.ResourceDefinitionsSchema {
 			},
 			"functionName": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeString,
-				Description: "The name or ARN of the Lambda function.\n **Name formats**\n + *Function name* ? `MyFunction`.\n + *Function ARN* ? `arn:aws:lambda:us-west-2:123456789012:function:MyFunction`.\n + *Version or Alias ARN* ? `arn:aws:lambda:us-west-2:123456789012:function:MyFunction:PROD`.\n + *Partial ARN* ? `123456789012:function:MyFunction`.\n \n The length constraint applies only to the full ARN. If you specify only the function name, it's limited to 64 characters in length.",
+				Description: "The name or ARN of the Lambda function.\n **Name formats**\n + *Function name* – `MyFunction`.\n + *Function ARN* – `arn:aws:lambda:us-west-2:123456789012:function:MyFunction`.\n + *Version or Alias ARN* – `arn:aws:lambda:us-west-2:123456789012:function:MyFunction:PROD`.\n + *Partial ARN* – `123456789012:function:MyFunction`.\n \n The length constraint applies only to the full ARN. If you specify only the function name, it's limited to 64 characters in length.",
 				Pattern:     "(arn:(aws[a-zA-Z-]*)?:lambda:)?((eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1}:)?(\\d{12}:)?(function:)?([a-zA-Z0-9-_]+)(:(\\$LATEST(\\.PUBLISHED)?|[a-zA-Z0-9-_]+))?",
 				MinLength:   1,
 				MaxLength:   140,
@@ -304,14 +304,14 @@ func lambdaEventSourceMappingSchema() *provider.ResourceDefinitionsSchema {
 			},
 			"maximumRecordAgeInSeconds": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeInteger,
-				Description: "(Kinesis and DynamoDB Streams only) Discard records older than the specified age. The default value is -1, which sets the maximum age to infinite. When the value is set to infinite, Lambda never discards old records.\n The minimum valid value for maximum record age is 60s. Although values less than 60 and greater than -1 fall within the parameter's absolute range, they are not allowed",
+				Description: "(Kinesis, DynamoDB Streams, Amazon MSK, and self-managed Apache Kafka) Discard records older than the specified age. The default value is -1, which sets the maximum age to infinite. When the value is set to infinite, Lambda never discards old records.\n The minimum valid value for maximum record age is 60s. Although values less than 60 and greater than -1 fall within the parameter's absolute range, they are not allowed",
 				Nullable:    true,
 				Minimum:     core.ScalarFromInt(-1),
 				Maximum:     core.ScalarFromInt(604800),
 			},
 			"maximumRetryAttempts": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeInteger,
-				Description: "(Kinesis and DynamoDB Streams only) Discard records after the specified number of retries. The default value is -1, which sets the maximum number of retries to infinite. When MaximumRetryAttempts is infinite, Lambda retries failed records until the record expires in the event source.",
+				Description: "(Kinesis, DynamoDB Streams, Amazon MSK, and self-managed Apache Kafka) Discard records after the specified number of retries. The default value is -1, which sets the maximum number of retries to infinite. When MaximumRetryAttempts is infinite, Lambda retries failed records until the record expires in the event source.",
 				Nullable:    true,
 				Minimum:     core.ScalarFromInt(-1),
 				Maximum:     core.ScalarFromInt(10000),
@@ -325,7 +325,7 @@ func lambdaEventSourceMappingSchema() *provider.ResourceDefinitionsSchema {
 					"metrics": &provider.ResourceDefinitionsSchema{
 						Type:        provider.ResourceDefinitionsSchemaTypeArray,
 						Label:       "Metrics",
-						Description: "The metrics you want your event source mapping to produce. Include `EventCount` to receive event source mapping metrics related to the number of events processed by your event source mapping. For more information about these metrics, see [Event source mapping metrics](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-metrics-types.html#event-source-mapping-metrics).",
+						Description: "The metrics you want your event source mapping to produce, including `EventCount`, `ErrorCount`, `KafkaMetrics`. \n + `EventCount` to receive metrics related to the number of events processed by your event source mapping.\n + `ErrorCount` (Amazon MSK and self-managed Apache Kafka) to receive metrics related to the number of errors in your event source mapping processing.\n + `KafkaMetrics` (Amazon MSK and self-managed Apache Kafka) to receive metrics related to the Kafka consumers from your event source mapping.\n \n For more information about these metrics, see [Event source mapping metrics](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-metrics-types.html#event-source-mapping-metrics).",
 						Nullable:    true,
 						Items: &provider.ResourceDefinitionsSchema{
 							Type:          provider.ResourceDefinitionsSchemaTypeString,
@@ -349,10 +349,10 @@ func lambdaEventSourceMappingSchema() *provider.ResourceDefinitionsSchema {
 				Attributes: map[string]*provider.ResourceDefinitionsSchema{
 					"maximumPollers": &provider.ResourceDefinitionsSchema{
 						Type:        provider.ResourceDefinitionsSchemaTypeInteger,
-						Description: "The maximum number of event pollers this event source can scale up to. For Amazon SQS events source mappings, default is 200, and minimum value allowed is 2. For Amazon MSK and self-managed Apache Kafka event source mappings, default is 200, and minimum value allowed is 1.",
+						Description: "The maximum number of event pollers this event source can scale up to. For Amazon SQS event source mappings, the accepted range is between 2 and 10,000, with a default of 200. For Amazon MSK and self-managed Apache Kafka event source mappings, the accepted range is between 1 and 2,000, with a default of 200.",
 						Nullable:    true,
 						Minimum:     core.ScalarFromInt(1),
-						Maximum:     core.ScalarFromInt(2000),
+						Maximum:     core.ScalarFromInt(10000),
 					},
 					"minimumPollers": &provider.ResourceDefinitionsSchema{
 						Type:        provider.ResourceDefinitionsSchemaTypeInteger,
@@ -362,10 +362,11 @@ func lambdaEventSourceMappingSchema() *provider.ResourceDefinitionsSchema {
 						Maximum:     core.ScalarFromInt(200),
 					},
 					"pollerGroupName": &provider.ResourceDefinitionsSchema{
-						Type:      provider.ResourceDefinitionsSchemaTypeString,
-						Nullable:  true,
-						MinLength: 0,
-						MaxLength: 128,
+						Type:        provider.ResourceDefinitionsSchemaTypeString,
+						Description: "(Amazon MSK and self-managed Apache Kafka) The name of the provisioned poller group. Use this option to group multiple ESMs within the event source's VPC to share Event Poller Unit (EPU) capacity. You can use this option to optimize Provisioned mode costs for your ESMs. You can group up to 100 ESMs per poller group and aggregate maximum pollers across all ESMs in a group cannot exceed 2000.",
+						Nullable:    true,
+						MinLength:   0,
+						MaxLength:   128,
 					},
 				},
 			},
@@ -440,6 +441,12 @@ func lambdaEventSourceMappingSchema() *provider.ResourceDefinitionsSchema {
 						MinLength:   1,
 						MaxLength:   200,
 					},
+					"consumptionMode": &provider.ResourceDefinitionsSchema{
+						Type:          provider.ResourceDefinitionsSchemaTypeString,
+						Description:   "The mode that determines how Lambda reads from a Kafka topic. Use Stream for ordered processing or Queue for higher throughput when ordering is not required.",
+						Nullable:      true,
+						AllowedValues: []*core.MappingNode{core.MappingNodeFromString("Stream"), core.MappingNodeFromString("Queue")},
+					},
 					"schemaRegistryConfig": &provider.ResourceDefinitionsSchema{
 						Type:        provider.ResourceDefinitionsSchemaTypeObject,
 						Label:       "Schema Registry Config",
@@ -458,9 +465,9 @@ func lambdaEventSourceMappingSchema() *provider.ResourceDefinitionsSchema {
 									Attributes: map[string]*provider.ResourceDefinitionsSchema{
 										"type": &provider.ResourceDefinitionsSchema{
 											Type:          provider.ResourceDefinitionsSchemaTypeString,
-											Description:   "The type of authentication Lambda uses to access your schema registry.",
+											Description:   "The type of authentication Lambda uses to access your schema registry. \n + `BASIC_AUTH` – The Secrets Manager ARN of your secret key used for basic authentication with your Confluent schema registry.\n + `CLIENT_CERTIFICATE_TLS_AUTH` – The Secrets Manager ARN of your secret key containing the certificate chain (X.509 PEM), private key (PKCS#8 PEM), and private key password (optional) used for mutual TLS authentication with your Confluent schema registry.\n + `SERVER_ROOT_CA_CERTIFICATE` – The Secrets Manager ARN of your secret key containing the root CA certificate (X.509 PEM) used for TLS encryption with your Confluent schema registry.\n + `OAUTHBEARER_AUTH` – The Secrets Manager ARN of your secret key containing the OAuth 2.0 credentials that Lambda uses to acquire an access token for your Confluent schema registry. For the contents of the secret, see [Configuring the OAuth secret](https://docs.aws.amazon.com/lambda/latest/dg/kafka-cluster-auth.html#smaa-auth-oauth-secret).",
 											Nullable:      true,
-											AllowedValues: []*core.MappingNode{core.MappingNodeFromString("BASIC_AUTH"), core.MappingNodeFromString("CLIENT_CERTIFICATE_TLS_AUTH"), core.MappingNodeFromString("SERVER_ROOT_CA_CERTIFICATE")},
+											AllowedValues: []*core.MappingNode{core.MappingNodeFromString("BASIC_AUTH"), core.MappingNodeFromString("CLIENT_CERTIFICATE_TLS_AUTH"), core.MappingNodeFromString("SERVER_ROOT_CA_CERTIFICATE"), core.MappingNodeFromString("OAUTHBEARER_AUTH")},
 										},
 										"uri": &provider.ResourceDefinitionsSchema{
 											Type:        provider.ResourceDefinitionsSchemaTypeString,
@@ -522,9 +529,9 @@ func lambdaEventSourceMappingSchema() *provider.ResourceDefinitionsSchema {
 					Attributes: map[string]*provider.ResourceDefinitionsSchema{
 						"type": &provider.ResourceDefinitionsSchema{
 							Type:          provider.ResourceDefinitionsSchemaTypeString,
-							Description:   "The type of authentication protocol, VPC components, or virtual host for your event source. For example: `\"Type\":\"SASL_SCRAM_512_AUTH\"`.\n + `BASIC_AUTH` ? (Amazon MQ) The ASMlong secret that stores your broker credentials.\n + `BASIC_AUTH` ? (Self-managed Apache Kafka) The Secrets Manager ARN of your secret key used for SASL/PLAIN authentication of your Apache Kafka brokers.\n + `VPC_SUBNET` ? (Self-managed Apache Kafka) The subnets associated with your VPC. Lambda connects to these subnets to fetch data from your self-managed Apache Kafka cluster.\n + `VPC_SECURITY_GROUP` ? (Self-managed Apache Kafka) The VPC security group used to manage access to your self-managed Apache Kafka brokers.\n + `SASL_SCRAM_256_AUTH` ? (Self-managed Apache Kafka) The Secrets Manager ARN of your secret key used for SASL SCRAM-256 authentication of your self-managed Apache Kafka brokers.\n + `SASL_SCRAM_512_AUTH` ? (Amazon MSK, Self-managed Apache Kafka) The Secrets Manager ARN of your secret key used for SASL SCRAM-512 authentication of your self-managed Apache Kafka brokers.\n + `VIRTUAL_HOST` ?- (RabbitMQ) The name of the virtual host in your RabbitMQ broker. Lambda uses this RabbitMQ host as the event source. This property cannot be specified in an UpdateEventSourceMapping API call.\n + `CLIENT_CERTIFICATE_TLS_AUTH` ? (Amazon MSK, self-managed Apache Kafka) The Secrets Manager ARN of your secret key containing the certificate chain (X.509 PEM), private key (PKCS#8 PEM), and private key password (optional) used for mutual TLS authentication of your MSK/Apache Kafka brokers.\n + `SERVER_ROOT_CA_CERTIFICATE` ? (Self-managed Apache Kafka) The Secrets Manager ARN of your secret key containing the root CA certificate (X.509 PEM) used for TLS encryption of your Apache Kafka brokers.",
+							Description:   "The type of authentication protocol, VPC components, or virtual host for your event source. For example: `\"Type\":\"SASL_SCRAM_512_AUTH\"`.\n + `BASIC_AUTH` – (Amazon MQ) The ASMlong secret that stores your broker credentials.\n + `BASIC_AUTH` – (Self-managed Apache Kafka) The Secrets Manager ARN of your secret key used for SASL/PLAIN authentication of your Apache Kafka brokers.\n + `VPC_SUBNET` – (Self-managed Apache Kafka) The subnets associated with your VPC. Lambda connects to these subnets to fetch data from your self-managed Apache Kafka cluster.\n + `VPC_SECURITY_GROUP` – (Self-managed Apache Kafka) The VPC security group used to manage access to your self-managed Apache Kafka brokers.\n + `SASL_SCRAM_256_AUTH` – (Self-managed Apache Kafka) The Secrets Manager ARN of your secret key used for SASL SCRAM-256 authentication of your self-managed Apache Kafka brokers.\n + `SASL_SCRAM_512_AUTH` – (Amazon MSK, Self-managed Apache Kafka) The Secrets Manager ARN of your secret key used for SASL SCRAM-512 authentication of your self-managed Apache Kafka brokers.\n + `VIRTUAL_HOST` –- (RabbitMQ) The name of the virtual host in your RabbitMQ broker. Lambda uses this RabbitMQ host as the event source. This property cannot be specified in an UpdateEventSourceMapping API call.\n + `CLIENT_CERTIFICATE_TLS_AUTH` – (Amazon MSK, self-managed Apache Kafka) The Secrets Manager ARN of your secret key containing the certificate chain (X.509 PEM), private key (PKCS#8 PEM), and private key password (optional) used for mutual TLS authentication of your MSK/Apache Kafka brokers.\n + `SERVER_ROOT_CA_CERTIFICATE` – (Self-managed Apache Kafka) The Secrets Manager ARN of your secret key containing the root CA certificate (X.509 PEM) used for TLS encryption of your Apache Kafka brokers. \n + `OAUTHBEARER_AUTH` – (Self-managed Apache Kafka) The Secrets Manager ARN of your secret key containing the OAuth 2.0 credentials that Lambda uses for SASL/OAUTHBEARER authentication with your Apache Kafka brokers. For the contents of the secret, see [Configuring the OAuth secret](https://docs.aws.amazon.com/lambda/latest/dg/kafka-cluster-auth.html#smaa-auth-oauth-secret).\n + `OAUTHBEARER_SCOPE` – (Self-managed Apache Kafka) The OAuth 2.0 scope that Lambda requests when it acquires an access token. The `URI` field holds the scope value, not a secret ARN. This type requires `OAUTHBEARER_AUTH`.\n + `OAUTHBEARER_AUDIENCE` – (Self-managed Apache Kafka) The OAuth 2.0 audience that Lambda requests when it acquires an access token. The `URI` field holds the audience value, not a secret ARN. This type requires either `OAUTHBEARER_AUTH` or `IAM_OAUTHBEARER_AUTH`.\n + `OAUTHBEARER_LOGICAL_CLUSTER` – (Self-managed Apache Kafka) The logical cluster identifier that Lambda sends to a Confluent Cloud broker. The `URI` field holds the identifier, not a secret ARN. This type requires `OAUTHBEARER_AUTH`.\n + `OAUTHBEARER_IDENTITY_POOL` – (Self-managed Apache Kafka) The identity pool identifier that Lambda sends to a Confluent Cloud broker. The `URI` field holds the identifier, not a secret ARN. This type requires `OAUTHBEARER_AUTH`.\n + `IAM_AUTH` – (Self-managed Apache Kafka) Authenticate with IAMlong (IAM). Your function's execution role signs each connection, so there is no secret to provide. Omit the `URI` field for this type.\n + `IAM_OAUTHBEARER_AUTH` – (Self-managed Apache Kafka) Authenticate with an AWS web identity token over SASL/OAUTHBEARER. Lambda requests the token for your function's execution role, so there is no secret to provide. Omit the `URI` field for this type. This type requires `OAUTHBEARER_AUDIENCE` and does not support the other `OAUTHBEARER` types.",
 							Nullable:      true,
-							AllowedValues: []*core.MappingNode{core.MappingNodeFromString("BASIC_AUTH"), core.MappingNodeFromString("VPC_SUBNET"), core.MappingNodeFromString("VPC_SECURITY_GROUP"), core.MappingNodeFromString("SASL_SCRAM_512_AUTH"), core.MappingNodeFromString("SASL_SCRAM_256_AUTH"), core.MappingNodeFromString("VIRTUAL_HOST"), core.MappingNodeFromString("CLIENT_CERTIFICATE_TLS_AUTH"), core.MappingNodeFromString("SERVER_ROOT_CA_CERTIFICATE")},
+							AllowedValues: []*core.MappingNode{core.MappingNodeFromString("BASIC_AUTH"), core.MappingNodeFromString("VPC_SUBNET"), core.MappingNodeFromString("VPC_SECURITY_GROUP"), core.MappingNodeFromString("SASL_SCRAM_512_AUTH"), core.MappingNodeFromString("SASL_SCRAM_256_AUTH"), core.MappingNodeFromString("VIRTUAL_HOST"), core.MappingNodeFromString("CLIENT_CERTIFICATE_TLS_AUTH"), core.MappingNodeFromString("SERVER_ROOT_CA_CERTIFICATE"), core.MappingNodeFromString("OAUTHBEARER_AUTH"), core.MappingNodeFromString("OAUTHBEARER_SCOPE"), core.MappingNodeFromString("OAUTHBEARER_AUDIENCE"), core.MappingNodeFromString("OAUTHBEARER_LOGICAL_CLUSTER"), core.MappingNodeFromString("OAUTHBEARER_IDENTITY_POOL"), core.MappingNodeFromString("IAM_AUTH"), core.MappingNodeFromString("IAM_OAUTHBEARER_AUTH")},
 						},
 						"uri": &provider.ResourceDefinitionsSchema{
 							Type:        provider.ResourceDefinitionsSchemaTypeString,

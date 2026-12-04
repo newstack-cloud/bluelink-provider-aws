@@ -50,12 +50,12 @@ func snsTopicSchema() *provider.ResourceDefinitionsSchema {
 			"archivePolicy": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeMap,
 				Label:       "Archive Policy",
-				Description: "The archive policy determines the number of days SNS retains messages. You can set a retention period from 1 to 365 days.",
+				Description: "The `ArchivePolicy` determines the number of days SNS retains messages in FIFO topics. You can set a retention period ranging from 1 to 365 days. This property is only applicable to FIFO topics; attempting to use it with standard topics will result in a creation failure.",
 				Nullable:    true,
 			},
 			"contentBasedDeduplication": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeBoolean,
-				Description: "Enables content-based deduplication for FIFO topics.\n + By default, `ContentBasedDeduplication` is set to `false`. If you create a FIFO topic and this attribute is `false`, you must specify a value for the `MessageDeduplicationId` parameter for the [Publish](https://docs.aws.amazon.com/sns/latest/api/API_Publish.html) action. \n + When you set `ContentBasedDeduplication` to `true`, SNS uses a SHA-256 hash to generate the `MessageDeduplicationId` using the body of the message (but not the attributes of the message).\n (Optional) To override the generated value, you can specify a value for the the `MessageDeduplicationId` parameter for the `Publish` action.",
+				Description: "`ContentBasedDeduplication` enables deduplication of messages based on their content for FIFO topics. By default, this property is set to false. If you create a FIFO topic with `ContentBasedDeduplication` set to false, you must provide a `MessageDeduplicationId` for each `Publish` action. When set to true, SNS automatically generates a `MessageDeduplicationId` using a SHA-256 hash of the message body (excluding message attributes). You can optionally override this generated value by specifying a `MessageDeduplicationId` in the `Publish` action. Note that this property only applies to FIFO topics; using it with standard topics will cause the creation to fail.",
 				Nullable:    true,
 			},
 			"dataProtectionPolicy": &provider.ResourceDefinitionsSchema{
@@ -104,8 +104,9 @@ func snsTopicSchema() *provider.ResourceDefinitionsSchema {
 				Nullable:    true,
 			},
 			"fifoThroughputScope": &provider.ResourceDefinitionsSchema{
-				Type:     provider.ResourceDefinitionsSchemaTypeString,
-				Nullable: true,
+				Type:        provider.ResourceDefinitionsSchemaTypeString,
+				Description: "Specifies the throughput quota and deduplication behavior to apply for the FIFO topic. Valid values are `Topic` or `MessageGroup`.",
+				Nullable:    true,
 			},
 			"fifoTopic": &provider.ResourceDefinitionsSchema{
 				Type:         provider.ResourceDefinitionsSchemaTypeBoolean,
@@ -117,6 +118,13 @@ func snsTopicSchema() *provider.ResourceDefinitionsSchema {
 				Type:        provider.ResourceDefinitionsSchemaTypeString,
 				Description: "The ID of an AWS managed customer master key (CMK) for SNS or a custom CMK. For more information, see [Key terms](https://docs.aws.amazon.com/sns/latest/dg/sns-server-side-encryption.html#sse-key-terms). For more examples, see `KeyId` in the *API Reference*.\n This property applies only to [server-side-encryption](https://docs.aws.amazon.com/sns/latest/dg/sns-server-side-encryption.html).",
 				Nullable:    true,
+			},
+			"maximumMessageSize": &provider.ResourceDefinitionsSchema{
+				Type:        provider.ResourceDefinitionsSchemaTypeInteger,
+				Description: "The maximum payload size, in bytes, for messages published to the topic. Valid values are `1024` to `1048576` (1 MiB). When this property is not specified, the topic uses the default SNS message size of `262144` bytes (256 KiB).\n A topic with `MaximumMessageSize` above `262144` supports a maximum of 100 subscriptions, all of which must use the SQS, AWS Lambda, or Amazon Data Firehose protocols. For more information, see [Publishing large messages with](https://docs.aws.amazon.com/sns/latest/dg/large-message-payloads.html) in the *Developer Guide*.",
+				Nullable:    true,
+				Minimum:     core.ScalarFromInt(1024),
+				Maximum:     core.ScalarFromInt(1048576),
 			},
 			"signatureVersion": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeString,

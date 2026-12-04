@@ -75,6 +75,7 @@ resource bucket: aws/s3/bucket {
                 }
             ]
         }
+        defaultStorageClass = "STANDARD"
         intelligentTieringConfigurations = [
             {
                 id = "example-id",
@@ -278,6 +279,10 @@ resource bucket: aws/s3/bucket {
             rule = {
                 defaultRetention = {
                     days = 1,
+                    defaultEventHold = {
+                        days = 1,
+                        years = 1
+                    },
                     mode = "COMPLIANCE",
                     years = 1
                 }
@@ -444,6 +449,7 @@ resources:
                         - example-exposed-header
                       id: example-id
                       maxAge: 0
+            defaultStorageClass: STANDARD
             intelligentTieringConfigurations:
                 - id: example-id
                   prefix: example-prefix
@@ -571,6 +577,9 @@ resources:
                 rule:
                     defaultRetention:
                         days: 1
+                        defaultEventHold:
+                            days: 1
+                            years: 1
                         mode: COMPLIANCE
                         years: 1
             objectLockEnabled: false
@@ -722,6 +731,7 @@ resources:
             }
           ]
         },
+        "defaultStorageClass": "STANDARD",
         "intelligentTieringConfigurations": [
           {
             "id": "example-id",
@@ -925,6 +935,10 @@ resources:
           "rule": {
             "defaultRetention": {
               "days": 1,
+              "defaultEventHold": {
+                "days": 1,
+                "years": 1
+              },
               "mode": "COMPLIANCE",
               "years": 1
             }

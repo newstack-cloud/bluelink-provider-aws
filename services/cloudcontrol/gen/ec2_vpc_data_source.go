@@ -25,9 +25,9 @@ func ec2VPCDataSource(
 			Schema:               overlays.Apply("aws/ec2/vpc", ec2VPCSchema()),
 			Meta: cloudcontrol.CCResourceMeta{
 				PrimaryIdentifierField: "vpcId",
-				ComputedFields:         []string{"cidrBlockAssociations", "defaultNetworkAcl", "defaultSecurityGroup", "ipv6CidrBlocks", "vpcId"},
-				CreateOnlyFields:       []string{"cidrBlock", "ipv4IpamPoolId", "ipv4NetmaskLength"},
-				WriteOnlyFields:        []string{"ipv4IpamPoolId", "ipv4NetmaskLength"},
+				ComputedFields:         []string{"cidrBlockAssociations", "defaultNetworkAcl", "defaultSecurityGroup", "ipv6CidrBlocks", "vpcId", "vpcEncryptionControl"},
+				CreateOnlyFields:       []string{"cidrBlock", "ipv4IpamPoolId", "ipv4NetmaskLength", "vpcEncryptionControl"},
+				WriteOnlyFields:        []string{"ipv4IpamPoolId", "ipv4NetmaskLength", "vpcEncryptionControl"},
 				TagPropertyName:        "tags",
 				TagShape:               cloudcontrol.TagShapeKeyValueList,
 			},

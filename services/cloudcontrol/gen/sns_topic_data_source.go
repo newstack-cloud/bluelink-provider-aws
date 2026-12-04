@@ -85,6 +85,7 @@ func snsTopicDataSourceExportFields() map[string]*provider.DataSourceSpecSchema 
 		"fifoThroughputScope":       {Type: provider.DataSourceSpecTypeString},
 		"fifoTopic":                 {Type: provider.DataSourceSpecTypeBoolean},
 		"kmsMasterKeyId":            {Type: provider.DataSourceSpecTypeString},
+		"maximumMessageSize":        {Type: provider.DataSourceSpecTypeInteger},
 		"signatureVersion":          {Type: provider.DataSourceSpecTypeString},
 		"subscription":              {Type: provider.DataSourceSpecTypeArray},
 		"tags":                      {Type: provider.DataSourceSpecTypeArray},

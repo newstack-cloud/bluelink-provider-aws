@@ -98,7 +98,7 @@ func lambdaCapacityProviderSchema() *provider.ResourceDefinitionsSchema {
 								"predefinedMetricType": &provider.ResourceDefinitionsSchema{
 									Type:          provider.ResourceDefinitionsSchemaTypeString,
 									Description:   "The predefined metric for target tracking.",
-									AllowedValues: []*core.MappingNode{core.MappingNodeFromString("LambdaCapacityProviderAverageCPUUtilization")},
+									AllowedValues: []*core.MappingNode{core.MappingNodeFromString("LambdaCapacityProviderAverageCPUUtilization"), core.MappingNodeFromString("LambdaCapacityProviderAverageGPUUtilization")},
 								},
 								"targetValue": &provider.ResourceDefinitionsSchema{
 									Type:        provider.ResourceDefinitionsSchemaTypeFloat,
@@ -124,7 +124,7 @@ func lambdaCapacityProviderSchema() *provider.ResourceDefinitionsSchema {
 						Nullable:    true,
 						Items: &provider.ResourceDefinitionsSchema{
 							Type:      provider.ResourceDefinitionsSchemaTypeString,
-							Pattern:   "^[a-zA-Z0-9\\.\\-]+$",
+							Pattern:   "^[a-zA-Z0-9\\.\\*\\-]+$",
 							MinLength: 1,
 							MaxLength: 30,
 						},
@@ -147,7 +147,7 @@ func lambdaCapacityProviderSchema() *provider.ResourceDefinitionsSchema {
 						Nullable:    true,
 						Items: &provider.ResourceDefinitionsSchema{
 							Type:      provider.ResourceDefinitionsSchemaTypeString,
-							Pattern:   "^[a-zA-Z0-9\\.\\-]+$",
+							Pattern:   "^[a-zA-Z0-9\\.\\*\\-]+$",
 							MinLength: 1,
 							MaxLength: 30,
 						},
@@ -255,24 +255,28 @@ func lambdaCapacityProviderSchema() *provider.ResourceDefinitionsSchema {
 				},
 			},
 			"telemetryConfig": &provider.ResourceDefinitionsSchema{
-				Type:     provider.ResourceDefinitionsSchemaTypeObject,
-				Label:    "Telemetry Config",
-				Nullable: true,
+				Type:        provider.ResourceDefinitionsSchemaTypeObject,
+				Label:       "Telemetry Config",
+				Description: "Configuration that specifies the telemetry collection for the capacity provider.",
+				Nullable:    true,
 				Attributes: map[string]*provider.ResourceDefinitionsSchema{
 					"loggingConfig": &provider.ResourceDefinitionsSchema{
-						Type:     provider.ResourceDefinitionsSchemaTypeObject,
-						Label:    "Logging Config",
-						Nullable: true,
+						Type:        provider.ResourceDefinitionsSchemaTypeObject,
+						Label:       "Logging Config",
+						Description: "The capacity provider's Amazon CloudWatch Logs configuration settings.",
+						Nullable:    true,
 						Attributes: map[string]*provider.ResourceDefinitionsSchema{
 							"logGroup": &provider.ResourceDefinitionsSchema{
-								Type:      provider.ResourceDefinitionsSchemaTypeString,
-								Nullable:  true,
-								Pattern:   "[\\.\\-_/#A-Za-z0-9]+",
-								MinLength: 1,
-								MaxLength: 512,
+								Type:        provider.ResourceDefinitionsSchemaTypeString,
+								Description: "The name of the Amazon CloudWatch log group the capacity provider sends logs to. By default, Lambda capacity providers send logs to a default log group named `/aws/lambda/capacity-provider/<capacity provider name>`. To use a different log group, enter an existing log group or enter a new log group name.",
+								Nullable:    true,
+								Pattern:     "[\\.\\-_/#A-Za-z0-9]+",
+								MinLength:   1,
+								MaxLength:   512,
 							},
 							"systemLogLevel": &provider.ResourceDefinitionsSchema{
 								Type:          provider.ResourceDefinitionsSchemaTypeString,
+								Description:   "Set this property to filter the system logs for your capacity provider that Lambda sends to CloudWatch. Lambda only sends system logs at the selected level of detail and lower, where `DEBUG` is the highest level and `WARN` is the lowest.",
 								Nullable:      true,
 								AllowedValues: []*core.MappingNode{core.MappingNodeFromString("DEBUG"), core.MappingNodeFromString("INFO"), core.MappingNodeFromString("WARN")},
 							},

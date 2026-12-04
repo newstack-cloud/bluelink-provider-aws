@@ -28,7 +28,7 @@ func eventsRuleResource(
 			FormattedExamples:    readExamples("events_rule"),
 			Meta: cloudcontrol.CCResourceMeta{
 				PrimaryIdentifierField: "arn",
-				ComputedFields:         []string{"arn"},
+				ComputedFields:         []string{"arn", "ruleName"},
 				CreateOnlyFields:       []string{"name"},
 				WriteOnlyFields:        nil,
 				TagPropertyName:        "tags",
@@ -79,6 +79,11 @@ func eventsRuleSchema() *provider.ResourceDefinitionsSchema {
 				Type:        provider.ResourceDefinitionsSchemaTypeString,
 				Description: "The Amazon Resource Name (ARN) of the role that is used for target invocation.",
 				Nullable:    true,
+			},
+			"ruleName": &provider.ResourceDefinitionsSchema{
+				Type:     provider.ResourceDefinitionsSchemaTypeString,
+				Nullable: true,
+				Computed: true,
 			},
 			"scheduleExpression": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeString,

@@ -188,7 +188,7 @@ func s3BucketSchema() *provider.ResourceDefinitionsSchema {
 						Items: &provider.ResourceDefinitionsSchema{
 							Type:        provider.ResourceDefinitionsSchemaTypeObject,
 							Label:       "Server Side Encryption Configuration",
-							Description: "Specifies the default server-side encryption configuration.\n + *General purpose buckets* - If you're specifying a customer managed KMS key, we recommend using a fully qualified KMS key ARN. If you use a KMS key alias instead, then KMS resolves the key within the requester?s account. This behavior can result in data that's encrypted with a KMS key that belongs to the requester, and not the bucket owner.\n + *Directory buckets* - When you specify an [customer managed key](https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html#customer-cmk) for encryption in your directory bucket, only use the key ID or key ARN. The key alias format of the KMS key isn't supported.",
+							Description: "Specifies the default server-side encryption configuration.\n + *General purpose buckets* - If you're specifying a customer managed KMS key, we recommend using a fully qualified KMS key ARN. If you use a KMS key alias instead, then KMS resolves the key within the requester’s account. This behavior can result in data that's encrypted with a KMS key that belongs to the requester, and not the bucket owner.\n + *Directory buckets* - When you specify an [customer managed key](https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html#customer-cmk) for encryption in your directory bucket, only use the key ID or key ARN. The key alias format of the KMS key isn't supported.",
 							Attributes: map[string]*provider.ResourceDefinitionsSchema{
 								"blockedEncryptionTypes": &provider.ResourceDefinitionsSchema{
 									Type:        provider.ResourceDefinitionsSchemaTypeObject,
@@ -222,7 +222,7 @@ func s3BucketSchema() *provider.ResourceDefinitionsSchema {
 									Attributes: map[string]*provider.ResourceDefinitionsSchema{
 										"kmsMasterKeyID": &provider.ResourceDefinitionsSchema{
 											Type:        provider.ResourceDefinitionsSchemaTypeString,
-											Description: "AWS Key Management Service (KMS) customer managed key ID to use for the default encryption. \n + *General purpose buckets* - This parameter is allowed if and only if `SSEAlgorithm` is set to `aws:kms` or `aws:kms:dsse`.\n + *Directory buckets* - This parameter is allowed if and only if `SSEAlgorithm` is set to `aws:kms`.\n \n You can specify the key ID, key alias, or the Amazon Resource Name (ARN) of the KMS key.\n + Key ID: `1234abcd-12ab-34cd-56ef-1234567890ab`\n + Key ARN: `arn:aws:kms:us-east-2:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab`\n + Key Alias: `alias/alias-name`\n \n If you are using encryption with cross-account or AWS service operations, you must use a fully qualified KMS key ARN. For more information, see [Using encryption for cross-account operations](https://docs.aws.amazon.com/AmazonS3/latest/dev/bucket-encryption.html#bucket-encryption-update-bucket-policy).\n + *General purpose buckets* - If you're specifying a customer managed KMS key, we recommend using a fully qualified KMS key ARN. If you use a KMS key alias instead, then KMS resolves the key within the requester?s account. This behavior can result in data that's encrypted with a KMS key that belongs to the requester, and not the bucket owner. Also, if you use a key ID, you can run into a LogDestination undeliverable error when creating a VPC flow log. \n + *Directory buckets* - When you specify an [customer managed key](https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html#customer-cmk) for encryption in your directory bucket, only use the key ID or key ARN. The key alias format of the KMS key isn't supported.\n \n Amazon S3 only supports symmetric encryption KMS keys. For more information, see [Asymmetric keys in KMS](https://docs.aws.amazon.com//kms/latest/developerguide/symmetric-asymmetric.html) in the *Key Management Service Developer Guide*.",
+											Description: "AWS Key Management Service (KMS) customer managed key ID to use for the default encryption. \n + *General purpose buckets* - This parameter is allowed if and only if `SSEAlgorithm` is set to `aws:kms` or `aws:kms:dsse`.\n + *Directory buckets* - This parameter is allowed if and only if `SSEAlgorithm` is set to `aws:kms`.\n \n You can specify the key ID, key alias, or the Amazon Resource Name (ARN) of the KMS key.\n + Key ID: `1234abcd-12ab-34cd-56ef-1234567890ab`\n + Key ARN: `arn:aws:kms:us-east-2:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab`\n + Key Alias: `alias/alias-name`\n \n If you are using encryption with cross-account or AWS service operations, you must use a fully qualified KMS key ARN. For more information, see [Using encryption for cross-account operations](https://docs.aws.amazon.com/AmazonS3/latest/dev/bucket-encryption.html#bucket-encryption-update-bucket-policy).\n + *General purpose buckets* - If you're specifying a customer managed KMS key, we recommend using a fully qualified KMS key ARN. If you use a KMS key alias instead, then KMS resolves the key within the requester’s account. This behavior can result in data that's encrypted with a KMS key that belongs to the requester, and not the bucket owner. Also, if you use a key ID, you can run into a LogDestination undeliverable error when creating a VPC flow log. \n + *Directory buckets* - When you specify an [customer managed key](https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html#customer-cmk) for encryption in your directory bucket, only use the key ID or key ARN. The key alias format of the KMS key isn't supported.\n \n Amazon S3 only supports symmetric encryption KMS keys. For more information, see [Asymmetric keys in KMS](https://docs.aws.amazon.com//kms/latest/developerguide/symmetric-asymmetric.html) in the *Key Management Service Developer Guide*.",
 											Nullable:    true,
 										},
 										"sseAlgorithm": &provider.ResourceDefinitionsSchema{
@@ -327,6 +327,11 @@ func s3BucketSchema() *provider.ResourceDefinitionsSchema {
 						},
 					},
 				},
+			},
+			"defaultStorageClass": &provider.ResourceDefinitionsSchema{
+				Type:          provider.ResourceDefinitionsSchemaTypeString,
+				Nullable:      true,
+				AllowedValues: []*core.MappingNode{core.MappingNodeFromString("STANDARD"), core.MappingNodeFromString("INTELLIGENT_TIERING")},
 			},
 			"domainName": &provider.ResourceDefinitionsSchema{
 				Type:     provider.ResourceDefinitionsSchemaTypeString,
@@ -468,7 +473,7 @@ func s3BucketSchema() *provider.ResourceDefinitionsSchema {
 							Nullable:    true,
 							Items: &provider.ResourceDefinitionsSchema{
 								Type:          provider.ResourceDefinitionsSchemaTypeString,
-								AllowedValues: []*core.MappingNode{core.MappingNodeFromString("Size"), core.MappingNodeFromString("LastModifiedDate"), core.MappingNodeFromString("StorageClass"), core.MappingNodeFromString("ETag"), core.MappingNodeFromString("IsMultipartUploaded"), core.MappingNodeFromString("ReplicationStatus"), core.MappingNodeFromString("EncryptionStatus"), core.MappingNodeFromString("ObjectLockRetainUntilDate"), core.MappingNodeFromString("ObjectLockMode"), core.MappingNodeFromString("ObjectLockLegalHoldStatus"), core.MappingNodeFromString("IntelligentTieringAccessTier"), core.MappingNodeFromString("BucketKeyStatus"), core.MappingNodeFromString("ChecksumAlgorithm"), core.MappingNodeFromString("ObjectAccessControlList"), core.MappingNodeFromString("ObjectOwner"), core.MappingNodeFromString("LifecycleExpirationDate")},
+								AllowedValues: []*core.MappingNode{core.MappingNodeFromString("Size"), core.MappingNodeFromString("LastModifiedDate"), core.MappingNodeFromString("StorageClass"), core.MappingNodeFromString("ETag"), core.MappingNodeFromString("IsMultipartUploaded"), core.MappingNodeFromString("ReplicationStatus"), core.MappingNodeFromString("EncryptionStatus"), core.MappingNodeFromString("ObjectLockRetainUntilDate"), core.MappingNodeFromString("ObjectLockMode"), core.MappingNodeFromString("ObjectLockLegalHoldStatus"), core.MappingNodeFromString("ObjectLockEventHoldStatus"), core.MappingNodeFromString("ObjectLockEventHoldDuration"), core.MappingNodeFromString("IntelligentTieringAccessTier"), core.MappingNodeFromString("BucketKeyStatus"), core.MappingNodeFromString("ChecksumAlgorithm"), core.MappingNodeFromString("ObjectAccessControlList"), core.MappingNodeFromString("ObjectOwner"), core.MappingNodeFromString("LifecycleExpirationDate"), core.MappingNodeFromString("IntelligentTieringReferenceDate")},
 							},
 						},
 						"prefix": &provider.ResourceDefinitionsSchema{
@@ -685,7 +690,7 @@ func s3BucketSchema() *provider.ResourceDefinitionsSchema {
 										},
 										"transitionInDays": &provider.ResourceDefinitionsSchema{
 											Type:        provider.ResourceDefinitionsSchemaTypeInteger,
-											Description: "Indicates the number of days after creation when objects are transitioned to the specified storage class. If the specified storage class is `INTELLIGENT_TIERING`, `GLACIER_IR`, `GLACIER`, or `DEEP_ARCHIVE`, valid values are `0` or positive integers. If the specified storage class is `STANDARD_IA` or `ONEZONE_IA`, valid values are positive integers greater than `30`. Be aware that some storage classes have a minimum storage duration and that you're charged for transitioning objects before their minimum storage duration. For more information, see [Constraints and considerations for transitions](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html#lifecycle-configuration-constraints) in the *Amazon S3 User Guide*.",
+											Description: "Indicates the number of days after creation when objects are transitioned to the specified storage class. The value can be `0` or any positive integer. Be aware that some storage classes have a minimum storage duration and that you're charged for transitioning objects before their minimum storage duration. For more information, see [Constraints and considerations for transitions](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html#lifecycle-configuration-constraints) in the *Amazon S3 User Guide*.",
 											Nullable:    true,
 										},
 									},
@@ -714,7 +719,7 @@ func s3BucketSchema() *provider.ResourceDefinitionsSchema {
 											},
 											"transitionInDays": &provider.ResourceDefinitionsSchema{
 												Type:        provider.ResourceDefinitionsSchemaTypeInteger,
-												Description: "Indicates the number of days after creation when objects are transitioned to the specified storage class. If the specified storage class is `INTELLIGENT_TIERING`, `GLACIER_IR`, `GLACIER`, or `DEEP_ARCHIVE`, valid values are `0` or positive integers. If the specified storage class is `STANDARD_IA` or `ONEZONE_IA`, valid values are positive integers greater than `30`. Be aware that some storage classes have a minimum storage duration and that you're charged for transitioning objects before their minimum storage duration. For more information, see [Constraints and considerations for transitions](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html#lifecycle-configuration-constraints) in the *Amazon S3 User Guide*.",
+												Description: "Indicates the number of days after creation when objects are transitioned to the specified storage class. The value can be `0` or any positive integer. Be aware that some storage classes have a minimum storage duration and that you're charged for transitioning objects before their minimum storage duration. For more information, see [Constraints and considerations for transitions](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html#lifecycle-configuration-constraints) in the *Amazon S3 User Guide*.",
 												Nullable:    true,
 											},
 										},
@@ -770,14 +775,15 @@ func s3BucketSchema() *provider.ResourceDefinitionsSchema {
 				Required:    []string{"journalTableConfiguration"},
 				Attributes: map[string]*provider.ResourceDefinitionsSchema{
 					"annotationTableConfiguration": &provider.ResourceDefinitionsSchema{
-						Type:     provider.ResourceDefinitionsSchemaTypeObject,
-						Label:    "Annotation Table Configuration",
-						Nullable: true,
-						Required: []string{"configurationState"},
+						Type:        provider.ResourceDefinitionsSchemaTypeObject,
+						Label:       "Annotation Table Configuration",
+						Description: "The annotation table configuration for an S3 Metadata configuration. The annotation table tracks all annotations on objects in your bucket so that you can query annotation data at scale.\n If you've disabled your annotation table configuration and now want to re-enable it, you must first manually delete the old annotation table from your AWS managed table bucket. Otherwise, the newly re-enabled annotation table configuration will enter a failed state because the annotation table already exists in the table bucket.",
+						Nullable:    true,
+						Required:    []string{"configurationState"},
 						Attributes: map[string]*provider.ResourceDefinitionsSchema{
 							"configurationState": &provider.ResourceDefinitionsSchema{
 								Type:          provider.ResourceDefinitionsSchemaTypeString,
-								Description:   "Specifies whether annotation table configuration is enabled or disabled.",
+								Description:   "Specifies whether the annotation table configuration is enabled or disabled.",
 								AllowedValues: []*core.MappingNode{core.MappingNodeFromString("ENABLED"), core.MappingNodeFromString("DISABLED")},
 							},
 							"encryptionConfiguration": &provider.ResourceDefinitionsSchema{
@@ -808,7 +814,7 @@ func s3BucketSchema() *provider.ResourceDefinitionsSchema {
 							},
 							"tableArn": &provider.ResourceDefinitionsSchema{
 								Type:        provider.ResourceDefinitionsSchemaTypeString,
-								Description: "The ARN of the annotation table.",
+								Description: "The Amazon Resource Name (ARN) for the annotation table.",
 								Nullable:    true,
 								Computed:    true,
 							},
@@ -848,7 +854,7 @@ func s3BucketSchema() *provider.ResourceDefinitionsSchema {
 					"inventoryTableConfiguration": &provider.ResourceDefinitionsSchema{
 						Type:        provider.ResourceDefinitionsSchemaTypeObject,
 						Label:       "Inventory Table Configuration",
-						Description: "The inventory table configuration for an S3 Metadata configuration.",
+						Description: "The inventory table configuration for an S3 Metadata configuration. \n If you've disabled your inventory table configuration and now want to re-enable it, you must first manually delete the old inventory table from your AWS managed table bucket. Otherwise, the newly re-enabled inventory table configuration will enter a failed state because the inventory table already exists in the table bucket.",
 						Nullable:    true,
 						Required:    []string{"configurationState"},
 						Attributes: map[string]*provider.ResourceDefinitionsSchema{
@@ -895,7 +901,7 @@ func s3BucketSchema() *provider.ResourceDefinitionsSchema {
 					"journalTableConfiguration": &provider.ResourceDefinitionsSchema{
 						Type:        provider.ResourceDefinitionsSchemaTypeObject,
 						Label:       "Journal Table Configuration",
-						Description: "The journal table configuration for an S3 Metadata configuration.",
+						Description: "The journal table configuration for an S3 Metadata configuration. The journal table is required for each metadata table configuration and cannot be disabled. \n The journal configuration will enter a failed state if a journal table already exists in the table bucket. The journal table of a previous configuration must be deleted before a new journal table can be created successfully.",
 						Required:    []string{"recordExpiration"},
 						Attributes: map[string]*provider.ResourceDefinitionsSchema{
 							"encryptionConfiguration": &provider.ResourceDefinitionsSchema{
@@ -1272,6 +1278,24 @@ func s3BucketSchema() *provider.ResourceDefinitionsSchema {
 										Description: "The number of days that you want to specify for the default retention period. If Object Lock is turned on, you must specify `Mode` and specify either `Days` or `Years`.",
 										Nullable:    true,
 									},
+									"defaultEventHold": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeObject,
+										Label:       "Default Event Hold",
+										Description: "The default Object Lock event hold duration that you want to apply to new objects placed in the specified bucket, unless an object's upload request specifies its own Object Lock settings. New object versions are placed under an event hold and remain protected while the hold is active. When the event hold is released, Amazon S3 retains the object version for this duration, measured from the time the hold is released.\n The `DefaultEventHold` duration can be specified in either `Days` or `Years`, but you must select one. You can't specify `Days` and `Years` at the same time.",
+										Nullable:    true,
+										Attributes: map[string]*provider.ResourceDefinitionsSchema{
+											"days": &provider.ResourceDefinitionsSchema{
+												Type:        provider.ResourceDefinitionsSchemaTypeInteger,
+												Description: "The number of days that you want to specify for the default event hold duration. Valid values are `1` to `36500` days. You must specify either `Days` or `Years`, but not both.",
+												Nullable:    true,
+											},
+											"years": &provider.ResourceDefinitionsSchema{
+												Type:        provider.ResourceDefinitionsSchemaTypeInteger,
+												Description: "The number of years that you want to specify for the default event hold duration. Valid values are `1` to `100` years. You must specify either `Days` or `Years`, but not both.",
+												Nullable:    true,
+											},
+										},
+									},
 									"mode": &provider.ResourceDefinitionsSchema{
 										Type:          provider.ResourceDefinitionsSchemaTypeString,
 										Description:   "The default Object Lock retention mode you want to apply to new objects placed in the specified bucket. If Object Lock is turned on, you must specify `Mode` and specify either `Days` or `Years`.",
@@ -1420,7 +1444,7 @@ func s3BucketSchema() *provider.ResourceDefinitionsSchema {
 										"encryptionConfiguration": &provider.ResourceDefinitionsSchema{
 											Type:        provider.ResourceDefinitionsSchemaTypeObject,
 											Label:       "Encryption Configuration",
-											Description: "Specifies encryption-related information for an Amazon S3 bucket that is a destination for replicated objects.\n If you're specifying a customer managed KMS key, we recommend using a fully qualified KMS key ARN. If you use a KMS key alias instead, then KMS resolves the key within the requester?s account. This behavior can result in data that's encrypted with a KMS key that belongs to the requester, and not the bucket owner.",
+											Description: "Specifies encryption-related information for an Amazon S3 bucket that is a destination for replicated objects.\n If you're specifying a customer managed KMS key, we recommend using a fully qualified KMS key ARN. If you use a KMS key alias instead, then KMS resolves the key within the requester’s account. This behavior can result in data that's encrypted with a KMS key that belongs to the requester, and not the bucket owner.",
 											Nullable:    true,
 											Required:    []string{"replicaKmsKeyID"},
 											Attributes: map[string]*provider.ResourceDefinitionsSchema{

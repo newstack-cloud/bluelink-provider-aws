@@ -24,6 +24,12 @@ resource dBProxyTargetGroup: aws/rds/dbProxyTargetGroup {
             "example-db-instance-identifier"
         ]
         dbProxyName = "example-db-proxy-name"
+        tags = [
+            {
+                key = "example-key",
+                value = "example-value"
+            }
+        ]
         targetGroupName = "default"
     }
 }
@@ -49,6 +55,9 @@ resources:
             dbInstanceIdentifiers:
                 - example-db-instance-identifier
             dbProxyName: example-db-proxy-name
+            tags:
+                - key: example-key
+                  value: example-value
             targetGroupName: default
 ```
 
@@ -78,6 +87,12 @@ resources:
           "example-db-instance-identifier"
         ],
         "dbProxyName": "example-db-proxy-name",
+        "tags": [
+          {
+            "key": "example-key",
+            "value": "example-value"
+          }
+        ],
         "targetGroupName": "default"
       }
     }

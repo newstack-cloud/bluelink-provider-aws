@@ -57,7 +57,7 @@ func dynamodbTableSchema() *provider.ResourceDefinitionsSchema {
 			"attributeDefinitions": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeArray,
 				Label:       "Attribute Definitions",
-				Description: "A list of attributes that describe the key schema for the table and indexes.\n This property is required to create a DynamoDB table.\n Update requires: Some interruptions. Replacement if you edit an existing AttributeDefinition.",
+				Description: "A list of attributes that describe the key schema for the table and indexes.\n This property is required to create a DynamoDB table.\n You can add an `AttributeDefinition` without interruption. Changing the type of an existing `AttributeDefinition` requires replacement of the table.",
 				Nullable:    true,
 				Items: &provider.ResourceDefinitionsSchema{
 					Type:        provider.ResourceDefinitionsSchemaTypeObject,
@@ -196,7 +196,7 @@ func dynamodbTableSchema() *provider.ResourceDefinitionsSchema {
 								},
 								"projectionType": &provider.ResourceDefinitionsSchema{
 									Type:        provider.ResourceDefinitionsSchemaTypeString,
-									Description: "The set of attributes that are projected into the index:\n + `KEYS_ONLY` - Only the index and primary keys are projected into the index.\n + `INCLUDE` - In addition to the attributes described in `KEYS_ONLY`, the secondary index will include other non-key attributes that you specify.\n + `ALL` - All of the table attributes are projected into the index.\n \n When using the DynamoDB console, `ALL` is selected by default.",
+									Description: "The set of attributes that are projected into the index:\n + `KEYS_ONLY` - Only the index and primary keys are projected into the index.\n + `INCLUDE` - In addition to the attributes described in `KEYS_ONLY`, the secondary index will include other non-key attributes that you specify.\n + `ALL` - All of the table attributes are projected into the index.\n \n When using the DynamoDB console, `ALL` is selected by default.\n You can't modify the projection of an existing index. To change the projected attributes, you must delete the index and create a new one with the projection that you want.",
 									Nullable:    true,
 								},
 							},
@@ -219,8 +219,24 @@ func dynamodbTableSchema() *provider.ResourceDefinitionsSchema {
 							},
 						},
 						"warmThroughput": &provider.ResourceDefinitionsSchema{
-							Type:     provider.ResourceDefinitionsSchemaTypeString,
-							Nullable: true,
+							Type:        provider.ResourceDefinitionsSchemaTypeObject,
+							Label:       "Warm Throughput",
+							Description: "Provides visibility into the number of read and write operations your table or secondary index can instantaneously support. The settings can be modified using the `UpdateTable` operation to meet the throughput requirements of an upcoming peak event.\n\nSet at least one of `readUnitsPerSecond` or `writeUnitsPerSecond`.",
+							Nullable:    true,
+							Attributes: map[string]*provider.ResourceDefinitionsSchema{
+								"readUnitsPerSecond": &provider.ResourceDefinitionsSchema{
+									Type:        provider.ResourceDefinitionsSchemaTypeInteger,
+									Description: "Represents the number of read operations your base table can instantaneously support.",
+									Nullable:    true,
+									Minimum:     core.ScalarFromInt(1),
+								},
+								"writeUnitsPerSecond": &provider.ResourceDefinitionsSchema{
+									Type:        provider.ResourceDefinitionsSchemaTypeInteger,
+									Description: "Represents the number of write operations your base table can instantaneously support.",
+									Nullable:    true,
+									Minimum:     core.ScalarFromInt(1),
+								},
+							},
 						},
 					},
 				},
@@ -389,7 +405,7 @@ func dynamodbTableSchema() *provider.ResourceDefinitionsSchema {
 								},
 								"projectionType": &provider.ResourceDefinitionsSchema{
 									Type:        provider.ResourceDefinitionsSchemaTypeString,
-									Description: "The set of attributes that are projected into the index:\n + `KEYS_ONLY` - Only the index and primary keys are projected into the index.\n + `INCLUDE` - In addition to the attributes described in `KEYS_ONLY`, the secondary index will include other non-key attributes that you specify.\n + `ALL` - All of the table attributes are projected into the index.\n \n When using the DynamoDB console, `ALL` is selected by default.",
+									Description: "The set of attributes that are projected into the index:\n + `KEYS_ONLY` - Only the index and primary keys are projected into the index.\n + `INCLUDE` - In addition to the attributes described in `KEYS_ONLY`, the secondary index will include other non-key attributes that you specify.\n + `ALL` - All of the table attributes are projected into the index.\n \n When using the DynamoDB console, `ALL` is selected by default.\n You can't modify the projection of an existing index. To change the projected attributes, you must delete the index and create a new one with the projection that you want.",
 									Nullable:    true,
 								},
 							},
@@ -520,6 +536,28 @@ func dynamodbTableSchema() *provider.ResourceDefinitionsSchema {
 						Type:        provider.ResourceDefinitionsSchemaTypeString,
 						Description: "When an item in the table is modified, `StreamViewType` determines what information is written to the stream for this table. Valid values for `StreamViewType` are:\n + `KEYS_ONLY` - Only the key attributes of the modified item are written to the stream.\n + `NEW_IMAGE` - The entire item, as it appears after it was modified, is written to the stream.\n + `OLD_IMAGE` - The entire item, as it appeared before it was modified, is written to the stream.\n + `NEW_AND_OLD_IMAGES` - Both the new and the old item images of the item are written to the stream.",
 					},
+					"tags": &provider.ResourceDefinitionsSchema{
+						Type:        provider.ResourceDefinitionsSchemaTypeArray,
+						Label:       "Tags",
+						Description: "Specifies the tags to apply to the DynamoDB stream. Stream tags are independent of table tags.\n For an overview on tagging DynamoDB resources, see [Tagging for DynamoDB](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Tagging.html) in the *Amazon DynamoDB Developer Guide*.",
+						Nullable:    true,
+						Items: &provider.ResourceDefinitionsSchema{
+							Type:        provider.ResourceDefinitionsSchemaTypeObject,
+							Label:       "Tags",
+							Description: "Describes a tag. A tag is a key-value pair. You can add up to 50 tags to a single DynamoDB table. \n AWS-assigned tag names and values are automatically assigned the `aws:` prefix, which the user cannot assign. AWS-assigned tag names do not count towards the tag limit of 50. User-assigned tag names have the prefix `user:` in the Cost Allocation Report. You cannot backdate the application of a tag.\n For an overview on tagging DynamoDB resources, see [Tagging for DynamoDB](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Tagging.html) in the *Amazon DynamoDB Developer Guide*.",
+							Required:    []string{"key", "value"},
+							Attributes: map[string]*provider.ResourceDefinitionsSchema{
+								"key": &provider.ResourceDefinitionsSchema{
+									Type:        provider.ResourceDefinitionsSchemaTypeString,
+									Description: "The key of the tag. Tag keys are case sensitive. Each DynamoDB table can only have up to one tag with the same key. If you try to add an existing tag (same key), the existing tag value will be updated to the new value.",
+								},
+								"value": &provider.ResourceDefinitionsSchema{
+									Type:        provider.ResourceDefinitionsSchemaTypeString,
+									Description: "The value of the tag. Tag values are case-sensitive and can be null.",
+								},
+							},
+						},
+					},
 				},
 			},
 			"tableClass": &provider.ResourceDefinitionsSchema{
@@ -574,9 +612,99 @@ func dynamodbTableSchema() *provider.ResourceDefinitionsSchema {
 					},
 				},
 			},
-			"warmThroughput": &provider.ResourceDefinitionsSchema{
-				Type:     provider.ResourceDefinitionsSchemaTypeString,
+			"vectorIndexes": &provider.ResourceDefinitionsSchema{
+				Type:     provider.ResourceDefinitionsSchemaTypeArray,
+				Label:    "Vector Indexes",
 				Nullable: true,
+				Items: &provider.ResourceDefinitionsSchema{
+					Type:     provider.ResourceDefinitionsSchemaTypeObject,
+					Label:    "Vector Indexes",
+					Required: []string{"dimensions", "distanceFunction", "indexName", "projection", "vectorAttribute"},
+					Attributes: map[string]*provider.ResourceDefinitionsSchema{
+						"dimensions": &provider.ResourceDefinitionsSchema{
+							Type:    provider.ResourceDefinitionsSchemaTypeInteger,
+							Minimum: core.ScalarFromInt(1),
+							Maximum: core.ScalarFromInt(4096),
+						},
+						"distanceFunction": &provider.ResourceDefinitionsSchema{
+							Type:          provider.ResourceDefinitionsSchemaTypeString,
+							AllowedValues: []*core.MappingNode{core.MappingNodeFromString("COSINE"), core.MappingNodeFromString("DOT_PRODUCT"), core.MappingNodeFromString("EUCLIDEAN")},
+						},
+						"indexName": &provider.ResourceDefinitionsSchema{
+							Type: provider.ResourceDefinitionsSchemaTypeString,
+						},
+						"projection": &provider.ResourceDefinitionsSchema{
+							Type:        provider.ResourceDefinitionsSchemaTypeObject,
+							Label:       "Projection",
+							Description: "Represents attributes that are copied (projected) from the table into an index. These are in addition to the primary key attributes and index key attributes, which are automatically projected.",
+							Attributes: map[string]*provider.ResourceDefinitionsSchema{
+								"nonKeyAttributes": &provider.ResourceDefinitionsSchema{
+									Type:        provider.ResourceDefinitionsSchemaTypeArray,
+									Label:       "Non Key Attributes",
+									Description: "Represents the non-key attribute names which will be projected into the index.\n For global and local secondary indexes, the total count of `NonKeyAttributes` summed across all of the secondary indexes, must not exceed 100. If you project the same attribute into two different indexes, this counts as two distinct attributes when determining the total. This limit only applies when you specify the ProjectionType of `INCLUDE`. You still can specify the ProjectionType of `ALL` to project all attributes from the source table, even if the table has more than 100 attributes.",
+									Nullable:    true,
+									Items: &provider.ResourceDefinitionsSchema{
+										Type: provider.ResourceDefinitionsSchemaTypeString,
+									},
+								},
+								"projectionType": &provider.ResourceDefinitionsSchema{
+									Type:        provider.ResourceDefinitionsSchemaTypeString,
+									Description: "The set of attributes that are projected into the index:\n + `KEYS_ONLY` - Only the index and primary keys are projected into the index.\n + `INCLUDE` - In addition to the attributes described in `KEYS_ONLY`, the secondary index will include other non-key attributes that you specify.\n + `ALL` - All of the table attributes are projected into the index.\n \n When using the DynamoDB console, `ALL` is selected by default.\n You can't modify the projection of an existing index. To change the projected attributes, you must delete the index and create a new one with the projection that you want.",
+									Nullable:    true,
+								},
+							},
+						},
+						"searchSchema": &provider.ResourceDefinitionsSchema{
+							Type:     provider.ResourceDefinitionsSchemaTypeArray,
+							Label:    "Search Schema",
+							Nullable: true,
+							Items: &provider.ResourceDefinitionsSchema{
+								Type:     provider.ResourceDefinitionsSchemaTypeObject,
+								Label:    "Search Schema",
+								Required: []string{"attributeName", "searchSchemaElementType"},
+								Attributes: map[string]*provider.ResourceDefinitionsSchema{
+									"attributeName": &provider.ResourceDefinitionsSchema{
+										Type: provider.ResourceDefinitionsSchemaTypeString,
+									},
+									"searchSchemaElementType": &provider.ResourceDefinitionsSchema{
+										Type:          provider.ResourceDefinitionsSchemaTypeString,
+										AllowedValues: []*core.MappingNode{core.MappingNodeFromString("HASH"), core.MappingNodeFromString("INLINE_FILTER")},
+									},
+								},
+							},
+						},
+						"vectorAttribute": &provider.ResourceDefinitionsSchema{
+							Type:     provider.ResourceDefinitionsSchemaTypeObject,
+							Label:    "Vector Attribute",
+							Required: []string{"attributeName"},
+							Attributes: map[string]*provider.ResourceDefinitionsSchema{
+								"attributeName": &provider.ResourceDefinitionsSchema{
+									Type: provider.ResourceDefinitionsSchemaTypeString,
+								},
+							},
+						},
+					},
+				},
+			},
+			"warmThroughput": &provider.ResourceDefinitionsSchema{
+				Type:        provider.ResourceDefinitionsSchemaTypeObject,
+				Label:       "Warm Throughput",
+				Description: "Provides visibility into the number of read and write operations your table or secondary index can instantaneously support. The settings can be modified using the `UpdateTable` operation to meet the throughput requirements of an upcoming peak event.\n\nSet at least one of `readUnitsPerSecond` or `writeUnitsPerSecond`.",
+				Nullable:    true,
+				Attributes: map[string]*provider.ResourceDefinitionsSchema{
+					"readUnitsPerSecond": &provider.ResourceDefinitionsSchema{
+						Type:        provider.ResourceDefinitionsSchemaTypeInteger,
+						Description: "Represents the number of read operations your base table can instantaneously support.",
+						Nullable:    true,
+						Minimum:     core.ScalarFromInt(1),
+					},
+					"writeUnitsPerSecond": &provider.ResourceDefinitionsSchema{
+						Type:        provider.ResourceDefinitionsSchemaTypeInteger,
+						Description: "Represents the number of write operations your base table can instantaneously support.",
+						Nullable:    true,
+						Minimum:     core.ScalarFromInt(1),
+					},
+				},
 			},
 		},
 	}

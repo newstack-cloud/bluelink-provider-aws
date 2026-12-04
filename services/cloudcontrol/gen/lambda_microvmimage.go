@@ -30,7 +30,7 @@ func lambdaMicrovmImageResource(
 				PrimaryIdentifierField: "imageArn",
 				ComputedFields:         []string{"imageArn", "state", "latestActiveImageVersion", "latestFailedImageVersion", "createdAt", "updatedAt"},
 				CreateOnlyFields:       []string{"name"},
-				WriteOnlyFields:        []string{"baseImageArn", "baseImageVersion", "buildRoleArn", "description", "codeArtifact", "logging", "egressNetworkConnectors", "cpuConfigurations", "resources", "additionalOsCapabilities", "hooks", "environmentVariables"},
+				WriteOnlyFields:        []string{"baseImageArn", "baseImageVersion", "buildRoleArn", "description", "codeArtifact", "logging", "egressNetworkConnectors", "cpuConfigurations", "resources", "additionalOsCapabilities", "hooks", "environmentVariables", "kmsKeyIdentifier"},
 				TagPropertyName:        "tags",
 				TagShape:               cloudcontrol.TagShapeKeyValueList,
 			},
@@ -110,7 +110,7 @@ func lambdaMicrovmImageSchema() *provider.ResourceDefinitionsSchema {
 					Attributes: map[string]*provider.ResourceDefinitionsSchema{
 						"architecture": &provider.ResourceDefinitionsSchema{
 							Type:          provider.ResourceDefinitionsSchemaTypeString,
-							AllowedValues: []*core.MappingNode{core.MappingNodeFromString("ARM_64")},
+							AllowedValues: []*core.MappingNode{core.MappingNodeFromString("ARM_64"), core.MappingNodeFromString("X86_64")},
 						},
 					},
 				},
@@ -260,6 +260,16 @@ func lambdaMicrovmImageSchema() *provider.ResourceDefinitionsSchema {
 				Description: "ARN of the MicroVM image.",
 				Nullable:    true,
 				Computed:    true,
+			},
+			"kmsKeyIdentifier": &provider.ResourceDefinitionsSchema{
+				Type:        provider.ResourceDefinitionsSchemaTypeString,
+				Description: "The customer managed KMS key used to encrypt the MicroVM image configuration at rest. When omitted, a service owned key is used.",
+				Nullable:    true,
+				Sensitive:   true,
+				IgnoreDrift: true,
+				Pattern:     "^(arn:aws[a-z-]*:kms:[a-z0-9-]+:[0-9]{12}:(key|alias)/[a-zA-Z0-9:/_-]+|alias/[a-zA-Z0-9:/_-]+|[a-zA-Z0-9-]+)$",
+				MinLength:   1,
+				MaxLength:   2048,
 			},
 			"latestActiveImageVersion": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeString,

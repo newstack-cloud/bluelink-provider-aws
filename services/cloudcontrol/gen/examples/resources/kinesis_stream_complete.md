@@ -13,6 +13,7 @@ resource stream: aws/kinesis/stream {
         ]
         maxRecordSizeInKiB = 1024
         name = "example-name"
+        recordDistributionStrategy = "AUTO"
         retentionPeriodHours = 24
         shardCount = 1
         streamEncryption = {
@@ -45,6 +46,7 @@ resources:
                 - IncomingBytes
             maxRecordSizeInKiB: 1024
             name: example-name
+            recordDistributionStrategy: AUTO
             retentionPeriodHours: 24
             shardCount: 1
             streamEncryption:
@@ -73,6 +75,7 @@ resources:
         ],
         "maxRecordSizeInKiB": 1024,
         "name": "example-name",
+        "recordDistributionStrategy": "AUTO",
         "retentionPeriodHours": 24,
         "shardCount": 1,
         "streamEncryption": {

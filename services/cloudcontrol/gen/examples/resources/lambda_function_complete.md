@@ -8,6 +8,9 @@ resource function: aws/lambda/function {
         displayName = "AWS Lambda Function complete"
     }
     spec {
+        acceleratorConfig = {
+            acceleratorMemorySize = 1
+        }
         architectures = [
             "x86_64"
         ]
@@ -48,7 +51,10 @@ resource function: aws/lambda/function {
         fileSystemConfigs = [
             {
                 arn = "example-arn",
-                localMountPath = "example-local-mount-path"
+                localMountPath = "example-local-mount-path",
+                s3FilesConfig = {
+                    directS3Read = "ENABLED"
+                }
             }
         ]
         functionName = "example-function-name"
@@ -83,6 +89,10 @@ resource function: aws/lambda/function {
         reservedConcurrentExecutions = 0
         role = "example-role"
         runtime = "example-runtime"
+        runtimeConfig = {
+            runtimeAlias = "example-runtime-alias",
+            runtimeArn = "example-runtime-arn"
+        }
         runtimeManagementConfig = {
             runtimeVersionArn = "example-runtime-version-arn",
             updateRuntimeOn = "Auto"
@@ -124,6 +134,8 @@ resources:
         metadata:
             displayName: AWS Lambda Function complete
         spec:
+            acceleratorConfig:
+                acceleratorMemorySize: 1
             architectures:
                 - x86_64
             capacityProviderConfig:
@@ -155,6 +167,8 @@ resources:
             fileSystemConfigs:
                 - arn: example-arn
                   localMountPath: example-local-mount-path
+                  s3FilesConfig:
+                    directS3Read: ENABLED
             functionName: example-function-name
             functionScalingConfig:
                 maxExecutionEnvironments: 0
@@ -181,6 +195,9 @@ resources:
             reservedConcurrentExecutions: 0
             role: example-role
             runtime: example-runtime
+            runtimeConfig:
+                runtimeAlias: example-runtime-alias
+                runtimeArn: example-runtime-arn
             runtimeManagementConfig:
                 runtimeVersionArn: example-runtime-version-arn
                 updateRuntimeOn: Auto
@@ -212,6 +229,9 @@ resources:
         "displayName": "AWS Lambda Function complete"
       },
       "spec": {
+        "acceleratorConfig": {
+          "acceleratorMemorySize": 1
+        },
         "architectures": [
           "x86_64"
         ],
@@ -252,7 +272,10 @@ resources:
         "fileSystemConfigs": [
           {
             "arn": "example-arn",
-            "localMountPath": "example-local-mount-path"
+            "localMountPath": "example-local-mount-path",
+            "s3FilesConfig": {
+              "directS3Read": "ENABLED"
+            }
           }
         ],
         "functionName": "example-function-name",
@@ -287,6 +310,10 @@ resources:
         "reservedConcurrentExecutions": 0,
         "role": "example-role",
         "runtime": "example-runtime",
+        "runtimeConfig": {
+          "runtimeAlias": "example-runtime-alias",
+          "runtimeArn": "example-runtime-arn"
+        },
         "runtimeManagementConfig": {
           "runtimeVersionArn": "example-runtime-version-arn",
           "updateRuntimeOn": "Auto"

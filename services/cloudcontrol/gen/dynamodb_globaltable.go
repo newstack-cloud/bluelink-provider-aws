@@ -152,8 +152,22 @@ func dynamodbGlobalTableSchema() *provider.ResourceDefinitionsSchema {
 							},
 						},
 						"warmThroughput": &provider.ResourceDefinitionsSchema{
-							Type:     provider.ResourceDefinitionsSchemaTypeString,
-							Nullable: true,
+							Type:        provider.ResourceDefinitionsSchemaTypeObject,
+							Label:       "Warm Throughput",
+							Description: "Set at least one of `readUnitsPerSecond` or `writeUnitsPerSecond`.",
+							Nullable:    true,
+							Attributes: map[string]*provider.ResourceDefinitionsSchema{
+								"readUnitsPerSecond": &provider.ResourceDefinitionsSchema{
+									Type:     provider.ResourceDefinitionsSchemaTypeInteger,
+									Nullable: true,
+									Minimum:  core.ScalarFromInt(1),
+								},
+								"writeUnitsPerSecond": &provider.ResourceDefinitionsSchema{
+									Type:     provider.ResourceDefinitionsSchemaTypeInteger,
+									Nullable: true,
+									Minimum:  core.ScalarFromInt(1),
+								},
+							},
 						},
 						"writeOnDemandThroughputSettings": &provider.ResourceDefinitionsSchema{
 							Type:     provider.ResourceDefinitionsSchemaTypeObject,
@@ -376,6 +390,10 @@ func dynamodbGlobalTableSchema() *provider.ResourceDefinitionsSchema {
 							Type:     provider.ResourceDefinitionsSchemaTypeBoolean,
 							Nullable: true,
 						},
+						"disassociationProtectionEnabled": &provider.ResourceDefinitionsSchema{
+							Type:     provider.ResourceDefinitionsSchemaTypeBoolean,
+							Nullable: true,
+						},
 						"globalSecondaryIndexes": &provider.ResourceDefinitionsSchema{
 							Type:     provider.ResourceDefinitionsSchemaTypeArray,
 							Label:    "Global Secondary Indexes",
@@ -593,19 +611,38 @@ func dynamodbGlobalTableSchema() *provider.ResourceDefinitionsSchema {
 							Type: provider.ResourceDefinitionsSchemaTypeString,
 						},
 						"replicaStreamSpecification": &provider.ResourceDefinitionsSchema{
-							Type:     provider.ResourceDefinitionsSchemaTypeObject,
-							Label:    "Replica Stream Specification",
-							Nullable: true,
-							Required: []string{"resourcePolicy"},
+							Type:        provider.ResourceDefinitionsSchemaTypeObject,
+							Label:       "Replica Stream Specification",
+							Description: "Set at least one of `resourcePolicy` or `tags`.",
+							Nullable:    true,
 							Attributes: map[string]*provider.ResourceDefinitionsSchema{
 								"resourcePolicy": &provider.ResourceDefinitionsSchema{
 									Type:     provider.ResourceDefinitionsSchemaTypeObject,
 									Label:    "Resource Policy",
+									Nullable: true,
 									Required: []string{"policyDocument"},
 									Attributes: map[string]*provider.ResourceDefinitionsSchema{
 										"policyDocument": &provider.ResourceDefinitionsSchema{
 											Type:  provider.ResourceDefinitionsSchemaTypeMap,
 											Label: "Policy Document",
+										},
+									},
+								},
+								"tags": &provider.ResourceDefinitionsSchema{
+									Type:     provider.ResourceDefinitionsSchemaTypeArray,
+									Label:    "Tags",
+									Nullable: true,
+									Items: &provider.ResourceDefinitionsSchema{
+										Type:     provider.ResourceDefinitionsSchemaTypeObject,
+										Label:    "Tags",
+										Required: []string{"key", "value"},
+										Attributes: map[string]*provider.ResourceDefinitionsSchema{
+											"key": &provider.ResourceDefinitionsSchema{
+												Type: provider.ResourceDefinitionsSchemaTypeString,
+											},
+											"value": &provider.ResourceDefinitionsSchema{
+												Type: provider.ResourceDefinitionsSchemaTypeString,
+											},
 										},
 									},
 								},
@@ -701,6 +738,11 @@ func dynamodbGlobalTableSchema() *provider.ResourceDefinitionsSchema {
 				ComputedWhenOmitted: true,
 				MustRecreate:        true,
 			},
+			"tableType": &provider.ResourceDefinitionsSchema{
+				Type:          provider.ResourceDefinitionsSchemaTypeString,
+				Nullable:      true,
+				AllowedValues: []*core.MappingNode{core.MappingNodeFromString("GlobalTableReplica"), core.MappingNodeFromString("Regional")},
+			},
 			"timeToLiveSpecification": &provider.ResourceDefinitionsSchema{
 				Type:     provider.ResourceDefinitionsSchemaTypeObject,
 				Label:    "Time To Live Specification",
@@ -716,9 +758,94 @@ func dynamodbGlobalTableSchema() *provider.ResourceDefinitionsSchema {
 					},
 				},
 			},
-			"warmThroughput": &provider.ResourceDefinitionsSchema{
-				Type:     provider.ResourceDefinitionsSchemaTypeString,
+			"vectorIndexes": &provider.ResourceDefinitionsSchema{
+				Type:     provider.ResourceDefinitionsSchemaTypeArray,
+				Label:    "Vector Indexes",
 				Nullable: true,
+				Items: &provider.ResourceDefinitionsSchema{
+					Type:     provider.ResourceDefinitionsSchemaTypeObject,
+					Label:    "Vector Indexes",
+					Required: []string{"dimensions", "distanceFunction", "indexName", "projection", "vectorAttribute"},
+					Attributes: map[string]*provider.ResourceDefinitionsSchema{
+						"dimensions": &provider.ResourceDefinitionsSchema{
+							Type:    provider.ResourceDefinitionsSchemaTypeInteger,
+							Minimum: core.ScalarFromInt(1),
+							Maximum: core.ScalarFromInt(4096),
+						},
+						"distanceFunction": &provider.ResourceDefinitionsSchema{
+							Type:          provider.ResourceDefinitionsSchemaTypeString,
+							AllowedValues: []*core.MappingNode{core.MappingNodeFromString("COSINE"), core.MappingNodeFromString("DOT_PRODUCT"), core.MappingNodeFromString("EUCLIDEAN")},
+						},
+						"indexName": &provider.ResourceDefinitionsSchema{
+							Type: provider.ResourceDefinitionsSchemaTypeString,
+						},
+						"projection": &provider.ResourceDefinitionsSchema{
+							Type:  provider.ResourceDefinitionsSchemaTypeObject,
+							Label: "Projection",
+							Attributes: map[string]*provider.ResourceDefinitionsSchema{
+								"nonKeyAttributes": &provider.ResourceDefinitionsSchema{
+									Type:     provider.ResourceDefinitionsSchemaTypeArray,
+									Label:    "Non Key Attributes",
+									Nullable: true,
+									Items: &provider.ResourceDefinitionsSchema{
+										Type: provider.ResourceDefinitionsSchemaTypeString,
+									},
+								},
+								"projectionType": &provider.ResourceDefinitionsSchema{
+									Type:     provider.ResourceDefinitionsSchemaTypeString,
+									Nullable: true,
+								},
+							},
+						},
+						"searchSchema": &provider.ResourceDefinitionsSchema{
+							Type:     provider.ResourceDefinitionsSchemaTypeArray,
+							Label:    "Search Schema",
+							Nullable: true,
+							Items: &provider.ResourceDefinitionsSchema{
+								Type:     provider.ResourceDefinitionsSchemaTypeObject,
+								Label:    "Search Schema",
+								Required: []string{"attributeName", "searchSchemaElementType"},
+								Attributes: map[string]*provider.ResourceDefinitionsSchema{
+									"attributeName": &provider.ResourceDefinitionsSchema{
+										Type: provider.ResourceDefinitionsSchemaTypeString,
+									},
+									"searchSchemaElementType": &provider.ResourceDefinitionsSchema{
+										Type:          provider.ResourceDefinitionsSchemaTypeString,
+										AllowedValues: []*core.MappingNode{core.MappingNodeFromString("HASH"), core.MappingNodeFromString("INLINE_FILTER")},
+									},
+								},
+							},
+						},
+						"vectorAttribute": &provider.ResourceDefinitionsSchema{
+							Type:     provider.ResourceDefinitionsSchemaTypeObject,
+							Label:    "Vector Attribute",
+							Required: []string{"attributeName"},
+							Attributes: map[string]*provider.ResourceDefinitionsSchema{
+								"attributeName": &provider.ResourceDefinitionsSchema{
+									Type: provider.ResourceDefinitionsSchemaTypeString,
+								},
+							},
+						},
+					},
+				},
+			},
+			"warmThroughput": &provider.ResourceDefinitionsSchema{
+				Type:        provider.ResourceDefinitionsSchemaTypeObject,
+				Label:       "Warm Throughput",
+				Description: "Set at least one of `readUnitsPerSecond` or `writeUnitsPerSecond`.",
+				Nullable:    true,
+				Attributes: map[string]*provider.ResourceDefinitionsSchema{
+					"readUnitsPerSecond": &provider.ResourceDefinitionsSchema{
+						Type:     provider.ResourceDefinitionsSchemaTypeInteger,
+						Nullable: true,
+						Minimum:  core.ScalarFromInt(1),
+					},
+					"writeUnitsPerSecond": &provider.ResourceDefinitionsSchema{
+						Type:     provider.ResourceDefinitionsSchemaTypeInteger,
+						Nullable: true,
+						Minimum:  core.ScalarFromInt(1),
+					},
+				},
 			},
 			"writeOnDemandThroughputSettings": &provider.ResourceDefinitionsSchema{
 				Type:     provider.ResourceDefinitionsSchemaTypeObject,

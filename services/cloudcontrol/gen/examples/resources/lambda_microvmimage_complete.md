@@ -51,6 +51,7 @@ resource microvmImage: aws/lambda/microvmImage {
             },
             port = 1
         }
+        kmsKeyIdentifier = "example-kms-key-identifier"
         logging = {
             cloudWatch = {
                 logGroup = "example-log-group",
@@ -113,6 +114,7 @@ resources:
                     validate: DISABLED
                     validateTimeoutInSeconds: 1
                 port: 1
+            kmsKeyIdentifier: example-kms-key-identifier
             logging:
                 cloudWatch:
                     logGroup: example-log-group
@@ -179,6 +181,7 @@ resources:
           },
           "port": 1
         },
+        "kmsKeyIdentifier": "example-kms-key-identifier",
         "logging": {
           "cloudWatch": {
             "logGroup": "example-log-group",

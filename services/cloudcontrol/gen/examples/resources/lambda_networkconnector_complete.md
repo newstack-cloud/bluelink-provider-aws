@@ -13,6 +13,9 @@ resource networkConnector: aws/lambda/networkConnector {
                 associatedComputeResourceTypes = [
                     "MicroVm"
                 ],
+                elasticIpConfiguration = {
+                    type = "None"
+                },
                 networkProtocol = "IPv4",
                 securityGroupIds = [
                     "example-security-group-id"
@@ -46,6 +49,8 @@ resources:
                 vpcEgressConfiguration:
                     associatedComputeResourceTypes:
                         - MicroVm
+                    elasticIpConfiguration:
+                        type: None
                     networkProtocol: IPv4
                     securityGroupIds:
                         - example-security-group-id
@@ -73,6 +78,9 @@ resources:
             "associatedComputeResourceTypes": [
               "MicroVm"
             ],
+            "elasticIpConfiguration": {
+              "type": "None"
+            },
             "networkProtocol": "IPv4",
             "securityGroupIds": [
               "example-security-group-id"

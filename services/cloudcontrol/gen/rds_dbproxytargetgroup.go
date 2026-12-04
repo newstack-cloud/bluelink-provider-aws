@@ -31,6 +31,8 @@ func rdsDBProxyTargetGroupResource(
 				ComputedFields:         []string{"targetGroupArn"},
 				CreateOnlyFields:       []string{"dbProxyName", "targetGroupName"},
 				WriteOnlyFields:        nil,
+				TagPropertyName:        "tags",
+				TagShape:               cloudcontrol.TagShapeKeyValueList,
 				FieldNameOverrides:     map[string]string{"dbClusterIdentifiers": "DBClusterIdentifiers", "dbInstanceIdentifiers": "DBInstanceIdentifiers", "dbProxyName": "DBProxyName"},
 			},
 		},
@@ -109,6 +111,35 @@ func rdsDBProxyTargetGroupSchema() *provider.ResourceDefinitionsSchema {
 				MustRecreate: true,
 				Pattern:      "[A-z][0-z]*",
 				MaxLength:    64,
+			},
+			"tags": &provider.ResourceDefinitionsSchema{
+				Type:        provider.ResourceDefinitionsSchemaTypeArray,
+				Label:       "Tags",
+				Description: "An array of key-value pairs to apply to this resource.",
+				Nullable:    true,
+				Items: &provider.ResourceDefinitionsSchema{
+					Type:        provider.ResourceDefinitionsSchemaTypeObject,
+					Label:       "Tags",
+					Description: "A key-value pair to associate with the DB proxy target group.",
+					Required:    []string{"key"},
+					Attributes: map[string]*provider.ResourceDefinitionsSchema{
+						"key": &provider.ResourceDefinitionsSchema{
+							Type:        provider.ResourceDefinitionsSchemaTypeString,
+							Description: "The key name of the tag.",
+							// CloudFormation pattern "^(?!aws:|rds:)[\\p{L}\\p{Z}\\p{N}_. :/=+\\-@]+$" dropped: not compilable by Go's RE2 regexp.
+							MinLength: 1,
+							MaxLength: 128,
+						},
+						"value": &provider.ResourceDefinitionsSchema{
+							Type:        provider.ResourceDefinitionsSchemaTypeString,
+							Description: "The value for the tag.",
+							Nullable:    true,
+							// CloudFormation pattern "^(?!aws:|rds:)[\\p{L}\\p{Z}\\p{N}_. :/=+\\-@]+$" dropped: not compilable by Go's RE2 regexp.
+							MinLength: 1,
+							MaxLength: 256,
+						},
+					},
+				},
 			},
 			"targetGroupArn": &provider.ResourceDefinitionsSchema{
 				Type:        provider.ResourceDefinitionsSchemaTypeString,

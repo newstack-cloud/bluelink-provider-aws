@@ -3,6 +3,7 @@
 package gen
 
 import (
+	"github.com/newstack-cloud/bluelink/libs/blueprint/core"
 	"github.com/newstack-cloud/bluelink/libs/blueprint/provider"
 )
 
@@ -96,6 +97,278 @@ func ec2VPCSchema() *provider.ResourceDefinitionsSchema {
 							Type:        provider.ResourceDefinitionsSchemaTypeString,
 							Description: "The tag value.",
 						},
+					},
+				},
+			},
+			"vpcEncryptionControl": &provider.ResourceDefinitionsSchema{
+				Type:         provider.ResourceDefinitionsSchemaTypeObject,
+				Label:        "Vpc Encryption Control",
+				Description:  "Describes the configuration and state of VPC encryption controls.\n For more information, see [Enforce VPC encryption in transit](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-encryption-controls.html) in the *Amazon VPC User Guide*.",
+				Nullable:     true,
+				MustRecreate: true,
+				Attributes: map[string]*provider.ResourceDefinitionsSchema{
+					"egressOnlyInternetGatewayExclusion": &provider.ResourceDefinitionsSchema{
+						Type:          provider.ResourceDefinitionsSchemaTypeString,
+						Nullable:      true,
+						Sensitive:     true,
+						IgnoreDrift:   true,
+						AllowedValues: []*core.MappingNode{core.MappingNodeFromString("enable"), core.MappingNodeFromString("disable")},
+					},
+					"elasticFileSystemExclusion": &provider.ResourceDefinitionsSchema{
+						Type:          provider.ResourceDefinitionsSchemaTypeString,
+						Nullable:      true,
+						Sensitive:     true,
+						IgnoreDrift:   true,
+						AllowedValues: []*core.MappingNode{core.MappingNodeFromString("enable"), core.MappingNodeFromString("disable")},
+					},
+					"internetGatewayExclusion": &provider.ResourceDefinitionsSchema{
+						Type:          provider.ResourceDefinitionsSchemaTypeString,
+						Nullable:      true,
+						Sensitive:     true,
+						IgnoreDrift:   true,
+						AllowedValues: []*core.MappingNode{core.MappingNodeFromString("enable"), core.MappingNodeFromString("disable")},
+					},
+					"lambdaExclusion": &provider.ResourceDefinitionsSchema{
+						Type:          provider.ResourceDefinitionsSchemaTypeString,
+						Nullable:      true,
+						Sensitive:     true,
+						IgnoreDrift:   true,
+						AllowedValues: []*core.MappingNode{core.MappingNodeFromString("enable"), core.MappingNodeFromString("disable")},
+					},
+					"mode": &provider.ResourceDefinitionsSchema{
+						Type:          provider.ResourceDefinitionsSchemaTypeString,
+						Description:   "The encryption mode for the VPC Encryption Control configuration.",
+						Nullable:      true,
+						AllowedValues: []*core.MappingNode{core.MappingNodeFromString("monitor"), core.MappingNodeFromString("enforce")},
+					},
+					"natGatewayExclusion": &provider.ResourceDefinitionsSchema{
+						Type:          provider.ResourceDefinitionsSchemaTypeString,
+						Nullable:      true,
+						Sensitive:     true,
+						IgnoreDrift:   true,
+						AllowedValues: []*core.MappingNode{core.MappingNodeFromString("enable"), core.MappingNodeFromString("disable")},
+					},
+					"resourceExclusions": &provider.ResourceDefinitionsSchema{
+						Type:        provider.ResourceDefinitionsSchemaTypeObject,
+						Label:       "Resource Exclusions",
+						Description: "Describes the exclusion configurations for various resource types in VPC Encryption Control.\n For more information, see [Enforce VPC encryption in transit](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-encryption-controls.html) in the *Amazon VPC User Guide*.",
+						Nullable:    true,
+						Computed:    true,
+						Attributes: map[string]*provider.ResourceDefinitionsSchema{
+							"egressOnlyInternetGateway": &provider.ResourceDefinitionsSchema{
+								Type:        provider.ResourceDefinitionsSchemaTypeObject,
+								Label:       "Egress Only Internet Gateway",
+								Description: "Describes an exclusion configuration for VPC Encryption Control.\n For more information, see [Enforce VPC encryption in transit](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-encryption-controls.html) in the *Amazon VPC User Guide*.",
+								Nullable:    true,
+								Computed:    true,
+								Attributes: map[string]*provider.ResourceDefinitionsSchema{
+									"state": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeString,
+										Description: "The current state of the exclusion configuration.",
+										Nullable:    true,
+										Computed:    true,
+									},
+									"stateMessage": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeString,
+										Description: "A message providing additional information about the exclusion state.",
+										Nullable:    true,
+										Computed:    true,
+									},
+								},
+							},
+							"elasticFileSystem": &provider.ResourceDefinitionsSchema{
+								Type:        provider.ResourceDefinitionsSchemaTypeObject,
+								Label:       "Elastic File System",
+								Description: "Describes an exclusion configuration for VPC Encryption Control.\n For more information, see [Enforce VPC encryption in transit](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-encryption-controls.html) in the *Amazon VPC User Guide*.",
+								Nullable:    true,
+								Computed:    true,
+								Attributes: map[string]*provider.ResourceDefinitionsSchema{
+									"state": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeString,
+										Description: "The current state of the exclusion configuration.",
+										Nullable:    true,
+										Computed:    true,
+									},
+									"stateMessage": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeString,
+										Description: "A message providing additional information about the exclusion state.",
+										Nullable:    true,
+										Computed:    true,
+									},
+								},
+							},
+							"internetGateway": &provider.ResourceDefinitionsSchema{
+								Type:        provider.ResourceDefinitionsSchemaTypeObject,
+								Label:       "Internet Gateway",
+								Description: "Describes an exclusion configuration for VPC Encryption Control.\n For more information, see [Enforce VPC encryption in transit](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-encryption-controls.html) in the *Amazon VPC User Guide*.",
+								Nullable:    true,
+								Computed:    true,
+								Attributes: map[string]*provider.ResourceDefinitionsSchema{
+									"state": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeString,
+										Description: "The current state of the exclusion configuration.",
+										Nullable:    true,
+										Computed:    true,
+									},
+									"stateMessage": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeString,
+										Description: "A message providing additional information about the exclusion state.",
+										Nullable:    true,
+										Computed:    true,
+									},
+								},
+							},
+							"lambda": &provider.ResourceDefinitionsSchema{
+								Type:        provider.ResourceDefinitionsSchemaTypeObject,
+								Label:       "Lambda",
+								Description: "Describes an exclusion configuration for VPC Encryption Control.\n For more information, see [Enforce VPC encryption in transit](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-encryption-controls.html) in the *Amazon VPC User Guide*.",
+								Nullable:    true,
+								Computed:    true,
+								Attributes: map[string]*provider.ResourceDefinitionsSchema{
+									"state": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeString,
+										Description: "The current state of the exclusion configuration.",
+										Nullable:    true,
+										Computed:    true,
+									},
+									"stateMessage": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeString,
+										Description: "A message providing additional information about the exclusion state.",
+										Nullable:    true,
+										Computed:    true,
+									},
+								},
+							},
+							"natGateway": &provider.ResourceDefinitionsSchema{
+								Type:        provider.ResourceDefinitionsSchemaTypeObject,
+								Label:       "Nat Gateway",
+								Description: "Describes an exclusion configuration for VPC Encryption Control.\n For more information, see [Enforce VPC encryption in transit](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-encryption-controls.html) in the *Amazon VPC User Guide*.",
+								Nullable:    true,
+								Computed:    true,
+								Attributes: map[string]*provider.ResourceDefinitionsSchema{
+									"state": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeString,
+										Description: "The current state of the exclusion configuration.",
+										Nullable:    true,
+										Computed:    true,
+									},
+									"stateMessage": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeString,
+										Description: "A message providing additional information about the exclusion state.",
+										Nullable:    true,
+										Computed:    true,
+									},
+								},
+							},
+							"virtualPrivateGateway": &provider.ResourceDefinitionsSchema{
+								Type:        provider.ResourceDefinitionsSchemaTypeObject,
+								Label:       "Virtual Private Gateway",
+								Description: "Describes an exclusion configuration for VPC Encryption Control.\n For more information, see [Enforce VPC encryption in transit](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-encryption-controls.html) in the *Amazon VPC User Guide*.",
+								Nullable:    true,
+								Computed:    true,
+								Attributes: map[string]*provider.ResourceDefinitionsSchema{
+									"state": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeString,
+										Description: "The current state of the exclusion configuration.",
+										Nullable:    true,
+										Computed:    true,
+									},
+									"stateMessage": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeString,
+										Description: "A message providing additional information about the exclusion state.",
+										Nullable:    true,
+										Computed:    true,
+									},
+								},
+							},
+							"vpcLattice": &provider.ResourceDefinitionsSchema{
+								Type:        provider.ResourceDefinitionsSchemaTypeObject,
+								Label:       "Vpc Lattice",
+								Description: "Describes an exclusion configuration for VPC Encryption Control.\n For more information, see [Enforce VPC encryption in transit](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-encryption-controls.html) in the *Amazon VPC User Guide*.",
+								Nullable:    true,
+								Computed:    true,
+								Attributes: map[string]*provider.ResourceDefinitionsSchema{
+									"state": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeString,
+										Description: "The current state of the exclusion configuration.",
+										Nullable:    true,
+										Computed:    true,
+									},
+									"stateMessage": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeString,
+										Description: "A message providing additional information about the exclusion state.",
+										Nullable:    true,
+										Computed:    true,
+									},
+								},
+							},
+							"vpcPeering": &provider.ResourceDefinitionsSchema{
+								Type:        provider.ResourceDefinitionsSchemaTypeObject,
+								Label:       "Vpc Peering",
+								Description: "Describes an exclusion configuration for VPC Encryption Control.\n For more information, see [Enforce VPC encryption in transit](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-encryption-controls.html) in the *Amazon VPC User Guide*.",
+								Nullable:    true,
+								Computed:    true,
+								Attributes: map[string]*provider.ResourceDefinitionsSchema{
+									"state": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeString,
+										Description: "The current state of the exclusion configuration.",
+										Nullable:    true,
+										Computed:    true,
+									},
+									"stateMessage": &provider.ResourceDefinitionsSchema{
+										Type:        provider.ResourceDefinitionsSchemaTypeString,
+										Description: "A message providing additional information about the exclusion state.",
+										Nullable:    true,
+										Computed:    true,
+									},
+								},
+							},
+						},
+					},
+					"state": &provider.ResourceDefinitionsSchema{
+						Type:        provider.ResourceDefinitionsSchemaTypeString,
+						Description: "The current state of the VPC Encryption Control configuration.",
+						Nullable:    true,
+						Computed:    true,
+					},
+					"stateMessage": &provider.ResourceDefinitionsSchema{
+						Type:        provider.ResourceDefinitionsSchemaTypeString,
+						Description: "A message providing additional information about the encryption control state.",
+						Nullable:    true,
+						Computed:    true,
+					},
+					"virtualPrivateGatewayExclusion": &provider.ResourceDefinitionsSchema{
+						Type:          provider.ResourceDefinitionsSchemaTypeString,
+						Nullable:      true,
+						Sensitive:     true,
+						IgnoreDrift:   true,
+						AllowedValues: []*core.MappingNode{core.MappingNodeFromString("enable"), core.MappingNodeFromString("disable")},
+					},
+					"vpcEncryptionControlId": &provider.ResourceDefinitionsSchema{
+						Type:        provider.ResourceDefinitionsSchemaTypeString,
+						Description: "The ID of the VPC Encryption Control configuration.",
+						Nullable:    true,
+						Computed:    true,
+					},
+					"vpcId": &provider.ResourceDefinitionsSchema{
+						Type:        provider.ResourceDefinitionsSchemaTypeString,
+						Description: "The ID of the VPC associated with the encryption control configuration.",
+						Nullable:    true,
+						Computed:    true,
+					},
+					"vpcLatticeExclusion": &provider.ResourceDefinitionsSchema{
+						Type:          provider.ResourceDefinitionsSchemaTypeString,
+						Nullable:      true,
+						Sensitive:     true,
+						IgnoreDrift:   true,
+						AllowedValues: []*core.MappingNode{core.MappingNodeFromString("enable"), core.MappingNodeFromString("disable")},
+					},
+					"vpcPeeringExclusion": &provider.ResourceDefinitionsSchema{
+						Type:          provider.ResourceDefinitionsSchemaTypeString,
+						Nullable:      true,
+						Sensitive:     true,
+						IgnoreDrift:   true,
+						AllowedValues: []*core.MappingNode{core.MappingNodeFromString("enable"), core.MappingNodeFromString("disable")},
 					},
 				},
 			},
