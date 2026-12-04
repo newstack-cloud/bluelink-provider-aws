@@ -1,51 +1,48 @@
-A AWS ElasticLoadBalancingV2 LoadBalancer configured with the full set of available properties.
+A complete internal AWS ElasticLoadBalancingV2 LoadBalancer of the application type, with an explicit name, subnet mappings, an idle timeout, access logs and tags. The access log bucket must already allow Elastic Load Balancing to write to it.
 
 ```blueprintlang
 version "2025-11-02"
 
 resource loadBalancer: aws/elasticloadbalancingv2/loadBalancer {
     metadata {
-        displayName = "AWS ElasticLoadBalancingV2 LoadBalancer complete"
+        displayName = "Orders internal load balancer"
     }
     spec {
-        enableCapacityReservationProvisionStabilize = false
-        enablePrefixForIpv6SourceNat = "example-enable-prefix-for-ipv6-source-nat"
-        enforceSecurityGroupInboundRulesOnPrivateLinkTraffic = "example-enforce-security-group-inbound-rules-on-private-link-traffic"
-        ipAddressType = "example-ip-address-type"
-        ipv4IpamPoolId = "example-ipv4-ipam-pool-id"
-        loadBalancerAttributes = [
-            {
-                key = "example-key",
-                value = "example-value"
-            }
-        ]
-        minimumLoadBalancerCapacity = {
-            capacityUnits = 1
-        }
-        name = "example-name"
-        scheme = "example-scheme"
-        securityGroups = [
-            "example-security-group"
-        ]
+        name = "orders-internal-alb"
+        type = "application"
+        scheme = "internal"
+        ipAddressType = "ipv4"
         subnetMappings = [
             {
-                allocationId = "example-allocation-id",
-                iPv6Address = "example-i-pv6-address",
-                privateIPv4Address = "example-private-i-pv4-address",
-                sourceNatIpv6Prefix = "example-source-nat-ipv6-prefix",
-                subnetId = "example-subnet-id"
+                subnetId = "subnet-0a1b2c3d4e5f60003"
+            },
+            {
+                subnetId = "subnet-0a1b2c3d4e5f60004"
             }
         ]
-        subnets = [
-            "example-subnet"
+        securityGroups = [
+            "sg-0a1b2c3d4e5f60002"
+        ]
+        loadBalancerAttributes = [
+            {
+                key = "idle_timeout.timeout_seconds",
+                value = "120"
+            },
+            {
+                key = "access_logs.s3.enabled",
+                value = "true"
+            },
+            {
+                key = "access_logs.s3.bucket",
+                value = "orders-alb-access-logs"
+            }
         ]
         tags = [
             {
-                key = "example-key",
-                value = "example-value"
+                key = "service",
+                value = "orders"
             }
         ]
-        type = "example-type"
     }
 }
 ```
@@ -56,34 +53,27 @@ resources:
     loadBalancer:
         type: aws/elasticloadbalancingv2/loadBalancer
         metadata:
-            displayName: AWS ElasticLoadBalancingV2 LoadBalancer complete
+            displayName: Orders internal load balancer
         spec:
-            enableCapacityReservationProvisionStabilize: false
-            enablePrefixForIpv6SourceNat: example-enable-prefix-for-ipv6-source-nat
-            enforceSecurityGroupInboundRulesOnPrivateLinkTraffic: example-enforce-security-group-inbound-rules-on-private-link-traffic
-            ipAddressType: example-ip-address-type
-            ipv4IpamPoolId: example-ipv4-ipam-pool-id
-            loadBalancerAttributes:
-                - key: example-key
-                  value: example-value
-            minimumLoadBalancerCapacity:
-                capacityUnits: 1
-            name: example-name
-            scheme: example-scheme
-            securityGroups:
-                - example-security-group
+            name: orders-internal-alb
+            type: application
+            scheme: internal
+            ipAddressType: ipv4
             subnetMappings:
-                - allocationId: example-allocation-id
-                  iPv6Address: example-i-pv6-address
-                  privateIPv4Address: example-private-i-pv4-address
-                  sourceNatIpv6Prefix: example-source-nat-ipv6-prefix
-                  subnetId: example-subnet-id
-            subnets:
-                - example-subnet
+                - subnetId: subnet-0a1b2c3d4e5f60003
+                - subnetId: subnet-0a1b2c3d4e5f60004
+            securityGroups:
+                - sg-0a1b2c3d4e5f60002
+            loadBalancerAttributes:
+                - key: idle_timeout.timeout_seconds
+                  value: "120"
+                - key: access_logs.s3.enabled
+                  value: "true"
+                - key: access_logs.s3.bucket
+                  value: orders-alb-access-logs
             tags:
-                - key: example-key
-                  value: example-value
-            type: example-type
+                - key: service
+                  value: orders
 ```
 
 ```javascript
@@ -93,47 +83,44 @@ resources:
     "loadBalancer": {
       "type": "aws/elasticloadbalancingv2/loadBalancer",
       "metadata": {
-        "displayName": "AWS ElasticLoadBalancingV2 LoadBalancer complete"
+        "displayName": "Orders internal load balancer"
       },
       "spec": {
-        "enableCapacityReservationProvisionStabilize": false,
-        "enablePrefixForIpv6SourceNat": "example-enable-prefix-for-ipv6-source-nat",
-        "enforceSecurityGroupInboundRulesOnPrivateLinkTraffic": "example-enforce-security-group-inbound-rules-on-private-link-traffic",
-        "ipAddressType": "example-ip-address-type",
-        "ipv4IpamPoolId": "example-ipv4-ipam-pool-id",
-        "loadBalancerAttributes": [
-          {
-            "key": "example-key",
-            "value": "example-value"
-          }
-        ],
-        "minimumLoadBalancerCapacity": {
-          "capacityUnits": 1
-        },
-        "name": "example-name",
-        "scheme": "example-scheme",
-        "securityGroups": [
-          "example-security-group"
-        ],
+        "name": "orders-internal-alb",
+        "type": "application",
+        "scheme": "internal",
+        "ipAddressType": "ipv4",
         "subnetMappings": [
           {
-            "allocationId": "example-allocation-id",
-            "iPv6Address": "example-i-pv6-address",
-            "privateIPv4Address": "example-private-i-pv4-address",
-            "sourceNatIpv6Prefix": "example-source-nat-ipv6-prefix",
-            "subnetId": "example-subnet-id"
+            "subnetId": "subnet-0a1b2c3d4e5f60003"
+          },
+          {
+            "subnetId": "subnet-0a1b2c3d4e5f60004"
           }
         ],
-        "subnets": [
-          "example-subnet"
+        "securityGroups": [
+          "sg-0a1b2c3d4e5f60002"
+        ],
+        "loadBalancerAttributes": [
+          {
+            "key": "idle_timeout.timeout_seconds",
+            "value": "120"
+          },
+          {
+            "key": "access_logs.s3.enabled",
+            "value": "true"
+          },
+          {
+            "key": "access_logs.s3.bucket",
+            "value": "orders-alb-access-logs"
+          }
         ],
         "tags": [
           {
-            "key": "example-key",
-            "value": "example-value"
+            "key": "service",
+            "value": "orders"
           }
-        ],
-        "type": "example-type"
+        ]
       }
     }
   }

@@ -1,114 +1,53 @@
-A AWS ElasticLoadBalancingV2 Listener configured with the full set of available properties.
+A complete AWS ElasticLoadBalancingV2 Listener for HTTPS on port 443 with a certificate and TLS policy, a default action that splits traffic 90/10 across two target groups with stickiness, a listener attribute and tags.
 
 ```blueprintlang
 version "2025-11-02"
 
 resource listener: aws/elasticloadbalancingv2/listener {
     metadata {
-        displayName = "AWS ElasticLoadBalancingV2 Listener complete"
+        displayName = "Orders API HTTPS listener"
     }
     spec {
-        alpnPolicy = [
-            "example-alpn-policy"
-        ]
+        loadBalancerArn = "arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/orders-api/50dc6c495c0c9188"
+        protocol = "HTTPS"
+        port = 443
         certificates = [
             {
-                certificateArn = "example-certificate-arn"
+                certificateArn = "arn:aws:acm:us-east-1:123456789012:certificate/0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d"
             }
         ]
+        sslPolicy = "ELBSecurityPolicy-TLS13-1-2-2021-06"
         defaultActions = [
             {
-                authenticateCognitoConfig = {
-                    authenticationRequestExtraParams = {
-                        example = "example-authentication-request-extra-params"
-                    },
-                    onUnauthenticatedRequest = "example-on-unauthenticated-request",
-                    scope = "example-scope",
-                    sessionCookieName = "example-session-cookie-name",
-                    sessionTimeout = "example-session-timeout",
-                    userPoolArn = "example-user-pool-arn",
-                    userPoolClientId = "example-user-pool-client-id",
-                    userPoolDomain = "example-user-pool-domain"
-                },
-                authenticateOidcConfig = {
-                    authenticationRequestExtraParams = {
-                        example = "example-authentication-request-extra-params"
-                    },
-                    authorizationEndpoint = "example-authorization-endpoint",
-                    clientId = "example-client-id",
-                    clientSecret = "example-client-secret",
-                    issuer = "example-issuer",
-                    onUnauthenticatedRequest = "example-on-unauthenticated-request",
-                    scope = "example-scope",
-                    sessionCookieName = "example-session-cookie-name",
-                    sessionTimeout = "example-session-timeout",
-                    tokenEndpoint = "example-token-endpoint",
-                    useExistingClientSecret = false,
-                    userInfoEndpoint = "example-user-info-endpoint"
-                },
-                fixedResponseConfig = {
-                    contentType = "example-content-type",
-                    messageBody = "example-message-body",
-                    statusCode = "example-status-code"
-                },
+                type = "forward",
                 forwardConfig = {
-                    targetGroupStickinessConfig = {
-                        durationSeconds = 1,
-                        enabled = false
-                    },
                     targetGroups = [
                         {
-                            targetGroupArn = "example-target-group-arn",
-                            weight = 1
-                        }
-                    ]
-                },
-                jwtValidationConfig = {
-                    additionalClaims = [
+                            targetGroupArn = "arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/orders-api-blue/73e2d6bc24d8a067",
+                            weight = 90
+                        },
                         {
-                            format = "example-format",
-                            name = "example-name",
-                            values = [
-                                "example-value"
-                            ]
+                            targetGroupArn = "arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/orders-api-green/2453ed029918f21f",
+                            weight = 10
                         }
                     ],
-                    issuer = "example-issuer",
-                    jwksEndpoint = "example-jwks-endpoint"
-                },
-                order = 1,
-                redirectConfig = {
-                    host = "example-host",
-                    path = "example-path",
-                    port = "example-port",
-                    protocol = "example-protocol",
-                    query = "example-query",
-                    statusCode = "example-status-code"
-                },
-                targetGroupArn = "example-target-group-arn",
-                type = "example-type"
+                    targetGroupStickinessConfig = {
+                        enabled = true,
+                        durationSeconds = 3600
+                    }
+                }
             }
         ]
         listenerAttributes = [
             {
-                key = "example-key",
-                value = "example-value"
+                key = "routing.http.response.server.enabled",
+                value = "false"
             }
         ]
-        loadBalancerArn = "example-load-balancer-arn"
-        mutualAuthentication = {
-            advertiseTrustStoreCaNames = "example-advertise-trust-store-ca-names",
-            ignoreClientCertificateExpiry = false,
-            mode = "example-mode",
-            trustStoreArn = "example-trust-store-arn"
-        }
-        port = 1
-        protocol = "example-protocol"
-        sslPolicy = "example-ssl-policy"
         tags = [
             {
-                key = "example-key",
-                value = "example-value"
+                key = "service",
+                value = "orders"
             }
         ]
     }
@@ -121,81 +60,31 @@ resources:
     listener:
         type: aws/elasticloadbalancingv2/listener
         metadata:
-            displayName: AWS ElasticLoadBalancingV2 Listener complete
+            displayName: Orders API HTTPS listener
         spec:
-            alpnPolicy:
-                - example-alpn-policy
+            loadBalancerArn: arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/orders-api/50dc6c495c0c9188
+            protocol: HTTPS
+            port: 443
             certificates:
-                - certificateArn: example-certificate-arn
+                - certificateArn: arn:aws:acm:us-east-1:123456789012:certificate/0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d
+            sslPolicy: ELBSecurityPolicy-TLS13-1-2-2021-06
             defaultActions:
-                - authenticateCognitoConfig:
-                    authenticationRequestExtraParams:
-                        example: example-authentication-request-extra-params
-                    onUnauthenticatedRequest: example-on-unauthenticated-request
-                    scope: example-scope
-                    sessionCookieName: example-session-cookie-name
-                    sessionTimeout: example-session-timeout
-                    userPoolArn: example-user-pool-arn
-                    userPoolClientId: example-user-pool-client-id
-                    userPoolDomain: example-user-pool-domain
-                  authenticateOidcConfig:
-                    authenticationRequestExtraParams:
-                        example: example-authentication-request-extra-params
-                    authorizationEndpoint: example-authorization-endpoint
-                    clientId: example-client-id
-                    clientSecret: example-client-secret
-                    issuer: example-issuer
-                    onUnauthenticatedRequest: example-on-unauthenticated-request
-                    scope: example-scope
-                    sessionCookieName: example-session-cookie-name
-                    sessionTimeout: example-session-timeout
-                    tokenEndpoint: example-token-endpoint
-                    useExistingClientSecret: false
-                    userInfoEndpoint: example-user-info-endpoint
-                  fixedResponseConfig:
-                    contentType: example-content-type
-                    messageBody: example-message-body
-                    statusCode: example-status-code
+                - type: forward
                   forwardConfig:
-                    targetGroupStickinessConfig:
-                        durationSeconds: 1
-                        enabled: false
                     targetGroups:
-                        - targetGroupArn: example-target-group-arn
-                          weight: 1
-                  jwtValidationConfig:
-                    additionalClaims:
-                        - format: example-format
-                          name: example-name
-                          values:
-                            - example-value
-                    issuer: example-issuer
-                    jwksEndpoint: example-jwks-endpoint
-                  order: 1
-                  redirectConfig:
-                    host: example-host
-                    path: example-path
-                    port: example-port
-                    protocol: example-protocol
-                    query: example-query
-                    statusCode: example-status-code
-                  targetGroupArn: example-target-group-arn
-                  type: example-type
+                        - targetGroupArn: arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/orders-api-blue/73e2d6bc24d8a067
+                          weight: 90
+                        - targetGroupArn: arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/orders-api-green/2453ed029918f21f
+                          weight: 10
+                    targetGroupStickinessConfig:
+                        enabled: true
+                        durationSeconds: 3600
             listenerAttributes:
-                - key: example-key
-                  value: example-value
-            loadBalancerArn: example-load-balancer-arn
-            mutualAuthentication:
-                advertiseTrustStoreCaNames: example-advertise-trust-store-ca-names
-                ignoreClientCertificateExpiry: false
-                mode: example-mode
-                trustStoreArn: example-trust-store-arn
-            port: 1
-            protocol: example-protocol
-            sslPolicy: example-ssl-policy
+                - key: routing.http.response.server.enabled
+                  value: "false"
             tags:
-                - key: example-key
-                  value: example-value
+                - key: service
+                  value: orders
 ```
 
 ```javascript
@@ -205,110 +94,49 @@ resources:
     "listener": {
       "type": "aws/elasticloadbalancingv2/listener",
       "metadata": {
-        "displayName": "AWS ElasticLoadBalancingV2 Listener complete"
+        "displayName": "Orders API HTTPS listener"
       },
       "spec": {
-        "alpnPolicy": [
-          "example-alpn-policy"
-        ],
+        "loadBalancerArn": "arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/orders-api/50dc6c495c0c9188",
+        "protocol": "HTTPS",
+        "port": 443,
         "certificates": [
           {
-            "certificateArn": "example-certificate-arn"
+            "certificateArn": "arn:aws:acm:us-east-1:123456789012:certificate/0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d"
           }
         ],
+        "sslPolicy": "ELBSecurityPolicy-TLS13-1-2-2021-06",
         "defaultActions": [
           {
-            "authenticateCognitoConfig": {
-              "authenticationRequestExtraParams": {
-                "example": "example-authentication-request-extra-params"
-              },
-              "onUnauthenticatedRequest": "example-on-unauthenticated-request",
-              "scope": "example-scope",
-              "sessionCookieName": "example-session-cookie-name",
-              "sessionTimeout": "example-session-timeout",
-              "userPoolArn": "example-user-pool-arn",
-              "userPoolClientId": "example-user-pool-client-id",
-              "userPoolDomain": "example-user-pool-domain"
-            },
-            "authenticateOidcConfig": {
-              "authenticationRequestExtraParams": {
-                "example": "example-authentication-request-extra-params"
-              },
-              "authorizationEndpoint": "example-authorization-endpoint",
-              "clientId": "example-client-id",
-              "clientSecret": "example-client-secret",
-              "issuer": "example-issuer",
-              "onUnauthenticatedRequest": "example-on-unauthenticated-request",
-              "scope": "example-scope",
-              "sessionCookieName": "example-session-cookie-name",
-              "sessionTimeout": "example-session-timeout",
-              "tokenEndpoint": "example-token-endpoint",
-              "useExistingClientSecret": false,
-              "userInfoEndpoint": "example-user-info-endpoint"
-            },
-            "fixedResponseConfig": {
-              "contentType": "example-content-type",
-              "messageBody": "example-message-body",
-              "statusCode": "example-status-code"
-            },
+            "type": "forward",
             "forwardConfig": {
-              "targetGroupStickinessConfig": {
-                "durationSeconds": 1,
-                "enabled": false
-              },
               "targetGroups": [
                 {
-                  "targetGroupArn": "example-target-group-arn",
-                  "weight": 1
-                }
-              ]
-            },
-            "jwtValidationConfig": {
-              "additionalClaims": [
+                  "targetGroupArn": "arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/orders-api-blue/73e2d6bc24d8a067",
+                  "weight": 90
+                },
                 {
-                  "format": "example-format",
-                  "name": "example-name",
-                  "values": [
-                    "example-value"
-                  ]
+                  "targetGroupArn": "arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/orders-api-green/2453ed029918f21f",
+                  "weight": 10
                 }
               ],
-              "issuer": "example-issuer",
-              "jwksEndpoint": "example-jwks-endpoint"
-            },
-            "order": 1,
-            "redirectConfig": {
-              "host": "example-host",
-              "path": "example-path",
-              "port": "example-port",
-              "protocol": "example-protocol",
-              "query": "example-query",
-              "statusCode": "example-status-code"
-            },
-            "targetGroupArn": "example-target-group-arn",
-            "type": "example-type"
+              "targetGroupStickinessConfig": {
+                "enabled": true,
+                "durationSeconds": 3600
+              }
+            }
           }
         ],
         "listenerAttributes": [
           {
-            "key": "example-key",
-            "value": "example-value"
+            "key": "routing.http.response.server.enabled",
+            "value": "false"
           }
         ],
-        "loadBalancerArn": "example-load-balancer-arn",
-        "mutualAuthentication": {
-          "advertiseTrustStoreCaNames": "example-advertise-trust-store-ca-names",
-          "ignoreClientCertificateExpiry": false,
-          "mode": "example-mode",
-          "trustStoreArn": "example-trust-store-arn"
-        },
-        "port": 1,
-        "protocol": "example-protocol",
-        "sslPolicy": "example-ssl-policy",
         "tags": [
           {
-            "key": "example-key",
-            "value": "example-value"
+            "key": "service",
+            "value": "orders"
           }
         ]
       }
