@@ -55,6 +55,16 @@ var services = []serviceEntry{
 			"AWS::Lambda::Version": "aws/lambda/functionVersion",
 			"AWS::Lambda::Url":     "aws/lambda/functionUrl",
 		},
+		// Types AWS added after Lambda was onboarded, left out until something needs them.
+		Exclude: []string{
+			"AWS::Lambda::ResourcePolicy",
+			"AWS::Lambda::Runtime",
+			"AWS::Lambda::RuntimeAlias",
+			"AWS::Lambda::RuntimeVersion",
+			"AWS::Lambda::WebFunction",
+			"AWS::Lambda::WebFunctionEndpoint",
+			"AWS::Lambda::WebFunctionRevision",
+		},
 	},
 	{Name: "Events"},
 	{
