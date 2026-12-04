@@ -305,7 +305,9 @@ func (c *converter) convertProperty(prop *cfnProperty, name string) *irSchema {
 		return c.convertRef(prop.Ref, name)
 	}
 
-	if branches := firstNonEmpty(prop.OneOf, prop.AnyOf); branches != nil {
+	branches := firstNonEmpty(prop.OneOf, prop.AnyOf)
+	requiredAlternatives := branches != nil && isRequiredAlternatives(prop, branches)
+	if branches != nil && !requiredAlternatives {
 		return c.convertUnion(branches, prop, name)
 	}
 	if len(prop.AllOf) > 0 {
@@ -316,6 +318,10 @@ func (c *converter) convertProperty(prop *cfnProperty, name string) *irSchema {
 	c.applyConstraints(schema, prop, name)
 	if schema.Description == "" {
 		schema.Description = prop.Description
+	}
+	if requiredAlternatives {
+		rule := requiredAlternativesRule(branches, len(prop.OneOf) > 0)
+		schema.Description = strings.TrimSpace(schema.Description + "\n\n" + rule)
 	}
 	return schema
 }
@@ -623,6 +629,59 @@ func stringEnum(values []json.RawMessage) []string {
 
 func branchKey(schema *irSchema) string {
 	return schema.Type
+}
+
+// Reports whether an object's oneOf/anyOf branches only say which of its own
+// properties are required (`"anyOf": [{"required": ["A"]}, {"required": ["B"]}]`),
+// rather than describing alternative shapes. Such an object converts as a plain
+// object with those properties optional: the "at least one of" (anyOf) or
+// "exactly one of" (oneOf) rule isn't expressible in the schema, and Cloud
+// Control still enforces it.
+func isRequiredAlternatives(prop *cfnProperty, branches []*cfnProperty) bool {
+	if len(prop.Properties) == 0 {
+		return false
+	}
+	for _, branch := range branches {
+		if branch == nil || len(branch.Required) == 0 || !isConstraintOnly(branch) {
+			return false
+		}
+	}
+	return true
+}
+
+// Describes the rule that required alternatives express, for the object's
+// description, since the schema itself can't enforce it:
+// "Set exactly one of `host` or `path`." for oneOf, "Set at least one of ..." for
+// anyOf. A branch that requires several properties lists them joined by "and".
+func requiredAlternativesRule(branches []*cfnProperty, exactlyOne bool) string {
+	options := make([]string, 0, len(branches))
+	for _, branch := range branches {
+		fields := make([]string, 0, len(branch.Required))
+		for _, required := range branch.Required {
+			fields = append(fields, "`"+camelFromCFN(required)+"`")
+		}
+		options = append(options, strings.Join(fields, " and "))
+	}
+	quantifier := "at least one of"
+	if exactlyOne {
+		quantifier = "exactly one of"
+	}
+	return fmt.Sprintf("Set %s %s.", quantifier, joinWithOr(options))
+}
+
+func joinWithOr(items []string) string {
+	if len(items) <= 2 {
+		return strings.Join(items, " or ")
+	}
+	return strings.Join(items[:len(items)-1], ", ") + " or " + items[len(items)-1]
+}
+
+// A branch may repeat the object's own type, so `"type": "object"` is allowed.
+func isConstraintOnly(prop *cfnProperty) bool {
+	typeOK := len(prop.Type) == 0 || (len(prop.Type) == 1 && prop.Type[0] == "object")
+	return typeOK && prop.Ref == "" && len(prop.Properties) == 0 &&
+		prop.Items == nil && len(prop.OneOf) == 0 && len(prop.AnyOf) == 0 &&
+		len(prop.AllOf) == 0 && len(prop.Enum) == 0 && len(prop.PatternProperties) == 0
 }
 
 func firstNonEmpty(a, b []*cfnProperty) []*cfnProperty {

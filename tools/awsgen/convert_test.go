@@ -2,6 +2,7 @@ package main
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -157,4 +158,91 @@ func assertContains(t *testing.T, values []string, want string) {
 		return
 	}
 	t.Errorf("expected %v to contain %q", values, want)
+}
+
+const requiredAlternativesSchema = `{
+  "typeName": "AWS::Example::Gadget",
+  "description": "A type with an object whose anyOf only lists required alternatives.",
+  "definitions": {
+    "StreamSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "Policy": {"type": "string"},
+        "Labels": {"type": "array", "items": {"type": "string"}}
+      },
+      "anyOf": [{"required": ["Policy"]}, {"required": ["Labels"]}]
+    }
+  },
+  "properties": {
+    "Name": {"type": "string"},
+    "Stream": {"$ref": "#/definitions/StreamSpec"},
+    "Rewrite": {
+      "type": "object",
+      "properties": {
+        "Kind": {"type": "string"},
+        "Host": {"type": "string"},
+        "Path": {"type": "string"}
+      },
+      "required": ["Kind"],
+      "oneOf": [
+        {"type": "object", "required": ["Host"]},
+        {"type": "object", "required": ["Path"]}
+      ]
+    },
+    "Target": {
+      "anyOf": [
+        {"type": "string"},
+        {"type": "array", "items": {"type": "string"}}
+      ]
+    }
+  },
+  "primaryIdentifier": ["/properties/Name"]
+}`
+
+func TestConvertRequiredAlternativesKeepsObject(t *testing.T) {
+	schema, err := loadCFNSchema([]byte(requiredAlternativesSchema))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resource, err := convert(schema, "aws/example/gadget")
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := resource.Schema
+
+	stream := findAttribute(root, "stream")
+	if stream == nil || stream.Type != "object" {
+		t.Fatalf("an anyOf of required alternatives should keep the object, got %+v", stream)
+	}
+	for _, field := range []string{"policy", "labels"} {
+		attr := findAttribute(stream, field)
+		if attr == nil || !attr.Nullable {
+			t.Errorf("%s should be an optional attribute of the object, got %+v", field, attr)
+		}
+	}
+	if len(stream.Required) != 0 {
+		t.Errorf("required alternatives shouldn't make any field required, got %v", stream.Required)
+	}
+	rewrite := findAttribute(root, "rewrite")
+	if rewrite == nil || rewrite.Type != "object" {
+		t.Fatalf("a oneOf of required alternatives (branches repeating type object) should keep the object, got %+v", rewrite)
+	}
+	if want := "Set exactly one of `host` or `path`."; !strings.HasSuffix(rewrite.Description, want) {
+		t.Errorf("a oneOf of required alternatives should state its rule in the description, got %q", rewrite.Description)
+	}
+	if want := "Set at least one of `policy` or `labels`."; !strings.HasSuffix(stream.Description, want) {
+		t.Errorf("an anyOf of required alternatives should state its rule in the description, got %q", stream.Description)
+	}
+	if !slices.Equal(rewrite.Required, []string{"kind"}) {
+		t.Errorf("the object's own required list should be kept, got %v", rewrite.Required)
+	}
+	for _, field := range []string{"host", "path"} {
+		if attr := findAttribute(rewrite, field); attr == nil || !attr.Nullable {
+			t.Errorf("%s should be an optional attribute of the object, got %+v", field, attr)
+		}
+	}
+	if target := findAttribute(root, "target"); target == nil || target.Type != "union" {
+		t.Error("an anyOf of typed branches should still map to a union")
+	}
 }
