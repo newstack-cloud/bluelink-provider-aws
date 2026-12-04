@@ -10,12 +10,16 @@ import (
 )
 
 func Test_stabilise_required_registry(t *testing.T) {
-	// aws/rds/dbInstance is registered by this package's rds_db_instance.go init().
+	// Registered by this package's rds_db_instance.go and ecs_service.go init().
 	assert.True(t, IsStabiliseRequired("aws/rds/dbInstance"))
+	assert.True(t, IsStabiliseRequired("aws/ecs/service"))
 	assert.False(t, IsStabiliseRequired("aws/sqs/queue"))
+	// A task definition is ready as soon as it is created, so it is not stabilise-required.
+	assert.False(t, IsStabiliseRequired("aws/ecs/taskDefinition"))
 
 	types := StabiliseRequiredTypes()
 	assert.True(t, slices.Contains(types, "aws/rds/dbInstance"))
+	assert.True(t, slices.Contains(types, "aws/ecs/service"))
 	// Returned sorted for deterministic output.
 	assert.True(t, slices.IsSorted(types))
 }
