@@ -140,8 +140,9 @@ the set:
   (`StabilisedDependenciesFunc`), so anything that depends on a slow type waits for it to
   stabilise before deploying, ensuring it resolves the late computed fields.
 
-Registered today: `aws/rds/dbInstance` (`overlays/rds_db_instance.go`) and `aws/flex/vpc`
-(`flex/stabilisation.go`).
+Registered today: `aws/rds/dbInstance` (`overlays/rds_db_instance.go`), `aws/ecs/service`
+(`overlays/ecs_service.go`, so dependants wait for the service's steady state, though its ARN
+is known early) and `aws/flex/vpc` (`flex/stabilisation.go`).
 
 ## Description sanitisation
 
