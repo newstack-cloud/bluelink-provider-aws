@@ -1,14 +1,22 @@
-A basic AWS ElasticLoadBalancingV2 LoadBalancer with the minimum configuration.
+A basic internet-facing AWS ElasticLoadBalancingV2 LoadBalancer of the application type, on two subnets with one security group.
 
 ```blueprintlang
 version "2025-11-02"
 
 resource loadBalancer: aws/elasticloadbalancingv2/loadBalancer {
     metadata {
-        displayName = "AWS ElasticLoadBalancingV2 LoadBalancer basic"
+        displayName = "Orders API load balancer"
     }
     spec {
-        enableCapacityReservationProvisionStabilize = false
+        type = "application"
+        scheme = "internet-facing"
+        subnets = [
+            "subnet-0a1b2c3d4e5f60001",
+            "subnet-0a1b2c3d4e5f60002"
+        ]
+        securityGroups = [
+            "sg-0a1b2c3d4e5f60001"
+        ]
     }
 }
 ```
@@ -19,9 +27,15 @@ resources:
     loadBalancer:
         type: aws/elasticloadbalancingv2/loadBalancer
         metadata:
-            displayName: AWS ElasticLoadBalancingV2 LoadBalancer basic
+            displayName: Orders API load balancer
         spec:
-            enableCapacityReservationProvisionStabilize: false
+            type: application
+            scheme: internet-facing
+            subnets:
+                - subnet-0a1b2c3d4e5f60001
+                - subnet-0a1b2c3d4e5f60002
+            securityGroups:
+                - sg-0a1b2c3d4e5f60001
 ```
 
 ```javascript
@@ -31,10 +45,18 @@ resources:
     "loadBalancer": {
       "type": "aws/elasticloadbalancingv2/loadBalancer",
       "metadata": {
-        "displayName": "AWS ElasticLoadBalancingV2 LoadBalancer basic"
+        "displayName": "Orders API load balancer"
       },
       "spec": {
-        "enableCapacityReservationProvisionStabilize": false
+        "type": "application",
+        "scheme": "internet-facing",
+        "subnets": [
+          "subnet-0a1b2c3d4e5f60001",
+          "subnet-0a1b2c3d4e5f60002"
+        ],
+        "securityGroups": [
+          "sg-0a1b2c3d4e5f60001"
+        ]
       }
     }
   }

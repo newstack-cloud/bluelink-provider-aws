@@ -1,53 +1,44 @@
-A AWS ElasticLoadBalancingV2 TargetGroup configured with the full set of available properties.
+A complete AWS ElasticLoadBalancingV2 TargetGroup that routes HTTP traffic on port 8080 to IP targets, with health check settings, a 200-299 success matcher, a deregistration delay, one registered target and tags.
 
 ```blueprintlang
 version "2025-11-02"
 
 resource targetGroup: aws/elasticloadbalancingv2/targetGroup {
     metadata {
-        displayName = "AWS ElasticLoadBalancingV2 TargetGroup complete"
+        displayName = "Orders API targets"
     }
     spec {
-        healthCheckEnabled = false
-        healthCheckIntervalSeconds = 1
-        healthCheckPath = "example-health-check-path"
-        healthCheckPort = "example-health-check-port"
-        healthCheckProtocol = "example-health-check-protocol"
-        healthCheckTimeoutSeconds = 1
-        healthyThresholdCount = 1
-        ipAddressType = "example-ip-address-type"
+        targetType = "ip"
+        protocol = "HTTP"
+        protocolVersion = "HTTP1"
+        port = 8080
+        vpcId = "vpc-0a1b2c3d4e5f60001"
+        healthCheckPath = "/health"
+        healthCheckIntervalSeconds = 15
+        healthCheckTimeoutSeconds = 5
+        healthyThresholdCount = 3
+        unhealthyThresholdCount = 2
         matcher = {
-            grpcCode = "example-grpc-code",
-            httpCode = "example-http-code"
+            httpCode = "200-299"
         }
-        name = "example-name"
-        port = 1
-        protocol = "example-protocol"
-        protocolVersion = "example-protocol-version"
-        tags = [
-            {
-                key = "example-key",
-                value = "example-value"
-            }
-        ]
-        targetControlPort = 1
         targetGroupAttributes = [
             {
-                key = "example-key",
-                value = "example-value"
+                key = "deregistration_delay.timeout_seconds",
+                value = "30"
             }
         ]
-        targetType = "example-target-type"
         targets = [
             {
-                availabilityZone = "example-availability-zone",
-                id = "example-id",
-                port = 1,
-                quicServerId = "example-quic-server-id"
+                id = "10.0.1.15",
+                port = 8080
             }
         ]
-        unhealthyThresholdCount = 1
-        vpcId = "example-vpc-id"
+        tags = [
+            {
+                key = "service",
+                value = "orders"
+            }
+        ]
     }
 }
 ```
@@ -58,38 +49,29 @@ resources:
     targetGroup:
         type: aws/elasticloadbalancingv2/targetGroup
         metadata:
-            displayName: AWS ElasticLoadBalancingV2 TargetGroup complete
+            displayName: Orders API targets
         spec:
-            healthCheckEnabled: false
-            healthCheckIntervalSeconds: 1
-            healthCheckPath: example-health-check-path
-            healthCheckPort: example-health-check-port
-            healthCheckProtocol: example-health-check-protocol
-            healthCheckTimeoutSeconds: 1
-            healthyThresholdCount: 1
-            ipAddressType: example-ip-address-type
+            targetType: ip
+            protocol: HTTP
+            protocolVersion: HTTP1
+            port: 8080
+            vpcId: vpc-0a1b2c3d4e5f60001
+            healthCheckPath: /health
+            healthCheckIntervalSeconds: 15
+            healthCheckTimeoutSeconds: 5
+            healthyThresholdCount: 3
+            unhealthyThresholdCount: 2
             matcher:
-                grpcCode: example-grpc-code
-                httpCode: example-http-code
-            name: example-name
-            port: 1
-            protocol: example-protocol
-            protocolVersion: example-protocol-version
-            tags:
-                - key: example-key
-                  value: example-value
-            targetControlPort: 1
+                httpCode: 200-299
             targetGroupAttributes:
-                - key: example-key
-                  value: example-value
-            targetType: example-target-type
+                - key: deregistration_delay.timeout_seconds
+                  value: "30"
             targets:
-                - availabilityZone: example-availability-zone
-                  id: example-id
-                  port: 1
-                  quicServerId: example-quic-server-id
-            unhealthyThresholdCount: 1
-            vpcId: example-vpc-id
+                - id: 10.0.1.15
+                  port: 8080
+            tags:
+                - key: service
+                  value: orders
 ```
 
 ```javascript
@@ -99,49 +81,40 @@ resources:
     "targetGroup": {
       "type": "aws/elasticloadbalancingv2/targetGroup",
       "metadata": {
-        "displayName": "AWS ElasticLoadBalancingV2 TargetGroup complete"
+        "displayName": "Orders API targets"
       },
       "spec": {
-        "healthCheckEnabled": false,
-        "healthCheckIntervalSeconds": 1,
-        "healthCheckPath": "example-health-check-path",
-        "healthCheckPort": "example-health-check-port",
-        "healthCheckProtocol": "example-health-check-protocol",
-        "healthCheckTimeoutSeconds": 1,
-        "healthyThresholdCount": 1,
-        "ipAddressType": "example-ip-address-type",
+        "targetType": "ip",
+        "protocol": "HTTP",
+        "protocolVersion": "HTTP1",
+        "port": 8080,
+        "vpcId": "vpc-0a1b2c3d4e5f60001",
+        "healthCheckPath": "/health",
+        "healthCheckIntervalSeconds": 15,
+        "healthCheckTimeoutSeconds": 5,
+        "healthyThresholdCount": 3,
+        "unhealthyThresholdCount": 2,
         "matcher": {
-          "grpcCode": "example-grpc-code",
-          "httpCode": "example-http-code"
+          "httpCode": "200-299"
         },
-        "name": "example-name",
-        "port": 1,
-        "protocol": "example-protocol",
-        "protocolVersion": "example-protocol-version",
-        "tags": [
-          {
-            "key": "example-key",
-            "value": "example-value"
-          }
-        ],
-        "targetControlPort": 1,
         "targetGroupAttributes": [
           {
-            "key": "example-key",
-            "value": "example-value"
+            "key": "deregistration_delay.timeout_seconds",
+            "value": "30"
           }
         ],
-        "targetType": "example-target-type",
         "targets": [
           {
-            "availabilityZone": "example-availability-zone",
-            "id": "example-id",
-            "port": 1,
-            "quicServerId": "example-quic-server-id"
+            "id": "10.0.1.15",
+            "port": 8080
           }
         ],
-        "unhealthyThresholdCount": 1,
-        "vpcId": "example-vpc-id"
+        "tags": [
+          {
+            "key": "service",
+            "value": "orders"
+          }
+        ]
       }
     }
   }
