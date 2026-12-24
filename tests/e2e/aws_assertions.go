@@ -46,9 +46,16 @@ func (h *Harness) QueueAttributes(t *testing.T, queueName string) map[string]str
 // whether it exists.
 func (h *Harness) RoleInlinePolicy(t *testing.T, roleName string) (string, bool) {
 	t.Helper()
+	return h.RoleNamedInlinePolicy(t, roleName, inlineAccessPolicyName)
+}
+
+// RoleNamedInlinePolicy returns the decoded inline policy with the given name on a
+// role and whether it exists.
+func (h *Harness) RoleNamedInlinePolicy(t *testing.T, roleName, policyName string) (string, bool) {
+	t.Helper()
 	out, err := iam.NewFromConfig(h.AWSConfig).GetRolePolicy(h.Ctx, &iam.GetRolePolicyInput{
 		RoleName:   aws.String(roleName),
-		PolicyName: aws.String(inlineAccessPolicyName),
+		PolicyName: aws.String(policyName),
 	})
 	if err != nil {
 		if _, ok := errors.AsType[*iamtypes.NoSuchEntityException](err); ok {
