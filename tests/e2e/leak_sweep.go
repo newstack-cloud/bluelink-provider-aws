@@ -19,6 +19,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/eventbridge"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
 	"github.com/aws/aws-sdk-go-v2/service/lambda"
+	"github.com/aws/aws-sdk-go-v2/service/resourcegroupstaggingapi"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 )
 
@@ -66,20 +67,45 @@ const (
 	kindRDSCluster      = "rds db cluster"
 	kindRDSSubnetGroup  = "rds db subnet group"
 	kindFlexVPC         = "flex vpc"
+
+	kindECSService              = "ecs service"
+	kindECSCluster              = "ecs cluster"
+	kindECSTaskDefinition       = "ecs task definition"
+	kindLoadBalancer            = "load balancer"
+	kindTargetGroup             = "target group"
+	kindLogGroup                = "log group"
+	kindDefaultVPCSecurityGroup = "default vpc security group"
+	// The ingress rules of a default VPC security group, revoked before any group is
+	// deleted.
+	kindDefaultVPCSecurityGroupRules = "default vpc security group rules"
 )
 
 // The order resources are deleted in. A kind is only reached once everything that
 // could hold it has already been removed: functions before the roles they assume and
 // the VPCs their network interfaces live in, RDS clusters before the subnet group
-// they sit in.
+// they sit in. Cloud Control deletes wait to finish, so this order holds. ECS services before their cluster, and both before the load
+// balancer they register with, which goes before its target group. Security groups in
+// the default VPC come once everything whose network interfaces use them has gone.
+//
+// The kinds nothing else waits on (queues, tables, roles, log groups) come before the
+// slow Cloud Control deletes the sweep waits for (ECS, load balancers, RDS), so one of
+// those can't use up the budget before they're tried.
 var sweepDeleteOrder = []string{
 	kindEventBridgeRule,
 	kindLambdaFunction,
-	kindRDSCluster,
-	kindRDSSubnetGroup,
 	kindSQSQueue,
 	kindDynamoDBTable,
 	kindIAMRole,
+	kindLogGroup,
+	kindECSService,
+	kindECSCluster,
+	kindECSTaskDefinition,
+	kindLoadBalancer,
+	kindTargetGroup,
+	kindRDSCluster,
+	kindRDSSubnetGroup,
+	kindDefaultVPCSecurityGroupRules,
+	kindDefaultVPCSecurityGroup,
 	kindFlexVPC,
 }
 
@@ -176,6 +202,7 @@ type sweepClients struct {
 	dynamodb     *dynamodb.Client
 	eventbridge  *eventbridge.Client
 	cloudcontrol *cloudcontrol.Client
+	tagging      *resourcegroupstaggingapi.Client
 }
 
 func newSweepClients(cfg aws.Config) *sweepClients {
@@ -187,6 +214,7 @@ func newSweepClients(cfg aws.Config) *sweepClients {
 		dynamodb:     dynamodb.NewFromConfig(cfg),
 		eventbridge:  eventbridge.NewFromConfig(cfg),
 		cloudcontrol: cloudcontrol.NewFromConfig(cfg),
+		tagging:      resourcegroupstaggingapi.NewFromConfig(cfg),
 	}
 }
 
@@ -232,6 +260,13 @@ func (c *sweepClients) sweepOnce(ctx context.Context, scopes []string) []leakedR
 		c.leakedRDSClusters,
 		c.leakedRDSSubnetGroups,
 		c.leakedFlexVPCs,
+		c.leakedECSServices,
+		c.leakedECSClusters,
+		c.leakedECSTaskDefinitions,
+		c.leakedLoadBalancers,
+		c.leakedTargetGroups,
+		c.leakedLogGroups,
+		c.leakedDefaultVPCSecurityGroups,
 	}
 
 	leaks := []leakedResource{}
@@ -326,6 +361,26 @@ func (c *sweepClients) deleteLeak(ctx context.Context, leak leakedResource) erro
 		return c.deleteCloudControlResourceAndWait(ctx, "AWS::RDS::DBSubnetGroup", leak.deleteHandle())
 	case kindFlexVPC:
 		return c.deleteVPC(ctx, leak.deleteHandle())
+	case kindECSService:
+		return c.deleteCloudControlResourceAndWait(ctx, "AWS::ECS::Service", leak.deleteHandle())
+	case kindECSCluster:
+		return c.deleteCloudControlResourceAndWait(ctx, "AWS::ECS::Cluster", leak.deleteHandle())
+	case kindECSTaskDefinition:
+		return c.deleteCloudControlResourceAndWait(ctx, "AWS::ECS::TaskDefinition", leak.deleteHandle())
+	case kindLoadBalancer:
+		return c.deleteCloudControlResourceAndWait(
+			ctx, "AWS::ElasticLoadBalancingV2::LoadBalancer", leak.deleteHandle(),
+		)
+	case kindTargetGroup:
+		return c.deleteCloudControlResourceAndWait(
+			ctx, "AWS::ElasticLoadBalancingV2::TargetGroup", leak.deleteHandle(),
+		)
+	case kindLogGroup:
+		return c.deleteCloudControlResourceAndWait(ctx, "AWS::Logs::LogGroup", leak.deleteHandle())
+	case kindDefaultVPCSecurityGroupRules:
+		return c.revokeIngressRules(ctx, leak.deleteHandle())
+	case kindDefaultVPCSecurityGroup:
+		return c.deleteDefaultVPCSecurityGroup(ctx, leak.deleteHandle())
 	default:
 		return fmt.Errorf("no delete implemented for %s", leak.kind)
 	}
