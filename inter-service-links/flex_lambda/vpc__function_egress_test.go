@@ -9,6 +9,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
+	"github.com/newstack-cloud/bluelink-provider-aws/flex"
 	"github.com/newstack-cloud/bluelink-provider-aws/internal/testutils"
 	ec2mock "github.com/newstack-cloud/bluelink-provider-aws/internal/testutils/ec2_mock"
 	iammock "github.com/newstack-cloud/bluelink-provider-aws/internal/testutils/iam_mock"
@@ -299,4 +300,110 @@ func testSuite(t *testing.T) *suite.Suite {
 	s := new(suite.Suite)
 	s.SetT(t)
 	return s
+}
+
+// External state for a VPC Bluelink did not create: no gateways, because they belong
+// to whoever built it, and a declared outbound reach on each subnet of the tier.
+func vpcStateWithDeclaredEgress(tier string, egress string) *core.MappingNode {
+	return core.MappingNodeFields(
+		"gateways", core.MappingNodeFields("natGateways", core.MappingNodeItems()),
+		"subnets", core.MappingNodeFields(
+			"subnet-declared", core.MappingNodeFields(
+				"id", core.MappingNodeFromString("subnet-declared"),
+				"subnetType", core.MappingNodeFromString(tier),
+				"egress", core.MappingNodeFromString(egress),
+			),
+		),
+	)
+}
+
+// The gateways of a VPC Bluelink does not own are not reported, so reading reach from
+// them alone left every tier of an external VPC looking like it had no outbound path.
+// The declaration is the only source for it there.
+func TestEgressFollowsTheDeclarationForAnExternalVPC(t *testing.T) {
+	cases := []struct {
+		name       string
+		vpcState   *core.MappingNode
+		subnetType string
+		expected   egressReach
+	}{
+		{
+			name:       "a private tier declaring internet reaches both address families",
+			vpcState:   vpcStateWithDeclaredEgress("private", flex.EgressInternet),
+			subnetType: "private",
+			expected:   egressFull,
+		},
+		{
+			// A VPC-attached function is never given a public IPv4 address, so a public
+			// tier's declared internet reach is IPv6 only, exactly as it is for a VPC
+			// Bluelink created.
+			name:       "a public tier declaring internet reaches IPv6 only",
+			vpcState:   vpcStateWithDeclaredEgress("public", flex.EgressInternet),
+			subnetType: "public",
+			expected:   egressIPv6Only,
+		},
+		{
+			name:       "a private tier declaring none reaches nothing",
+			vpcState:   vpcStateWithDeclaredEgress("private", flex.EgressNone),
+			subnetType: "private",
+			expected:   egressNone,
+		},
+		{
+			name:       "a public tier declaring none reaches nothing",
+			vpcState:   vpcStateWithDeclaredEgress("public", flex.EgressNone),
+			subnetType: "public",
+			expected:   egressNone,
+		},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			plan, err := resolveEgressPlan(
+				functionResourceInfoB(),
+				testCase.vpcState,
+				testCase.subnetType,
+			)
+			require.NoError(t, err)
+			require.Equal(t, testCase.expected, plan.reach)
+		})
+	}
+}
+
+// Asking for internet egress in a tier that declares it used to fail the deploy,
+// because the check read the gateways an external VPC does not report.
+func TestEgressAnnotationIsHonouredAgainstADeclaredTier(t *testing.T) {
+	plan, err := resolveEgressPlan(
+		functionWithEgressAnnotation("internet"),
+		vpcStateWithDeclaredEgress("private", flex.EgressInternet),
+		"private",
+	)
+
+	require.NoError(t, err)
+	require.Equal(t, egressFull, plan.reach)
+}
+
+// A tier that declares no outbound path is still an answer, so asking for internet
+// egress in it is reported rather than quietly granted.
+func TestEgressAnnotationIsRejectedAgainstATierDeclaringNone(t *testing.T) {
+	_, err := resolveEgressPlan(
+		functionWithEgressAnnotation("internet"),
+		vpcStateWithDeclaredEgress("private", flex.EgressNone),
+		"private",
+	)
+
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "no outbound path")
+}
+
+// A VPC Bluelink created declares no per-tier egress, so reach still comes from the
+// gateways it reports and the owned modes are unaffected.
+func TestEgressStillFollowsTheGatewaysWhenNothingIsDeclared(t *testing.T) {
+	plan, err := resolveEgressPlan(
+		functionResourceInfoB(),
+		vpcStateWithGateways("igw-1", "nat-1"),
+		"private",
+	)
+
+	require.NoError(t, err)
+	require.Equal(t, egressFull, plan.reach)
 }

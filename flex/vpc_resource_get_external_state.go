@@ -38,6 +38,12 @@ func (v *vpcResourceActions) GetExternalState(
 	// so must be sourced from the input resource spec.
 	mode, _ := pluginutils.GetValueByPath("$.mode", input.CurrentResourceSpec)
 	preset, _ := pluginutils.GetValueByPath("$.preset", input.CurrentResourceSpec)
+
+	// An external VPC carries none of the tags every lookup below filters on, so its
+	// state is read from the declaration instead and none of this applies to it.
+	if core.StringValue(mode) == ModeExternal {
+		return v.getExternalVPCState(ctx, service, input)
+	}
 	// Diffing tags across multiple resources against the flex VPC resource tags
 	// doesn't provide much benefit, as tags are used to query flex VPC resources,
 	// failure to find a resource with a given tag will surface an error indicating
@@ -84,7 +90,13 @@ func (v *vpcResourceActions) GetExternalState(
 		return nil, err
 	}
 
-	securityGroupIdsByName, err := namedSecurityGroupIDs(ctx, service, vpcName, input.InstanceID)
+	securityGroupIdsByName, err := namedSecurityGroupIDs(
+		ctx,
+		service,
+		vpcName,
+		aws.ToString(vpc.VpcId),
+		input.InstanceID,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -122,9 +134,9 @@ func (v *vpcResourceActions) GetExternalState(
 			"subnets",
 			subnets,
 			"privateSubnetIds",
-			specSubnetIdsByTier(subnets, "private"),
+			specSubnetIdsByTier(subnets, SubnetTierPrivate),
 			"publicSubnetIds",
-			specSubnetIdsByTier(subnets, "public"),
+			specSubnetIdsByTier(subnets, SubnetTierPublic),
 			"routeTables",
 			routeTables,
 			"securityGroupIds",

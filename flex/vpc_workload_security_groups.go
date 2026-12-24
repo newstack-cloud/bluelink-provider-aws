@@ -13,9 +13,6 @@ import (
 	"github.com/newstack-cloud/bluelink-provider-aws/utils"
 )
 
-// Scoped to the owning blueprint instance as well as the VPC: a referenced VPC is
-// shared, so the workload groups belonging to peer applications must not be swept up
-// with this application's own.
 // Removes the security groups links created for VPC endpoints in this VPC.
 //
 // Like the workload groups above, these are created by a link and deleted here, for a
@@ -26,8 +23,10 @@ import (
 // runs, the group survives, and its ingress rule keeps the caller's group, and with it
 // the VPC, undeletable.
 //
-// Scoped to this blueprint instance, since a referenced VPC is shared and a peer
-// application's endpoint groups are not this blueprint's to remove.
+// Scoped to this blueprint instance, since a VPC this blueprint did not create is
+// shared and a peer application's endpoint groups are not this blueprint's to remove.
+// That is true of a referenced VPC, and more so of an external one, where the peers may
+// belong to another team altogether.
 func linkEndpointSecurityGroupIDs(
 	ctx context.Context,
 	service ec2service.Service,
@@ -107,9 +106,9 @@ func workloadSecurityGroupIDs(
 
 // Removes every security group a link created in this VPC for this blueprint instance.
 //
-// One function so the create-mode and reference-mode teardowns cannot drift as both
-// require the same cleanup, and the only difference between them is whether the VPC itself is
-// removed afterwards.
+// One function so the teardowns for every mode cannot drift, as all of them require the
+// same cleanup and the only difference between them is whether the VPC itself is removed
+// afterwards.
 //
 // Every rule is revoked across the whole set before anything is deleted, because these
 // groups reference each other: a workload's group has egress to the endpoint's group and

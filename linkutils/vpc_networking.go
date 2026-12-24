@@ -104,9 +104,8 @@ func ReconcileLinkNetworking(
 	instanceID := pluginutils.GetInstanceID(input.ResourceAInfo)
 
 	// The flex VPC resource's IDField is its name, not the AWS VPC ID, so the caller's
-	// vpcConfig cannot be used to look it up directly. The name is recovered from the
-	// VPC's own tag.
-	flexVPCName, err := flexVPCNameForVPC(ctx, ec2Service, activation.Caller.VPCID)
+	// vpcConfig cannot be used to look it up directly.
+	flexVPCName, err := flexVPCNameForCaller(ctx, ec2Service, activation.Caller)
 	if err != nil {
 		return nil, err
 	}
@@ -707,12 +706,126 @@ func serviceEndpointName(region, service string) string {
 // reach one. Opening all ports would grant reach the endpoint cannot serve anyway.
 const vpcEndpointPort int32 = 443
 
-// Recovers the flex VPC's Bluelink name from the AWS VPC the caller is attached to.
+// Recovers the flex VPC's Bluelink name for the caller's placement.
 //
 // A caller's vpcConfig carries the AWS VPC ID, but the flex VPC resource is identified
 // in blueprint state by its name (its IDField), so the two cannot be matched without
-// this step. The name is held on the VPC as a tag by the flex VPC resource itself.
-func flexVPCNameForVPC(
+// this step.
+//
+// The caller's own security groups are asked first, and the VPC's tag only if they
+// cannot answer. That order matters in both directions. An external VPC carries no
+// Bluelink tag at all, and must not: it belongs to whoever built it, and nothing here
+// writes a tag to a resource Bluelink does not own. And an external VPC that the
+// platform team happened to build with Bluelink does carry one, holding *their* flex
+// VPC's name, which is not the name of the resource that placed this caller. The
+// groups Bluelink minted inside the VPC for this placement are the only source that
+// speaks for this blueprint.
+func flexVPCNameForCaller(
+	ctx context.Context,
+	ec2Service ec2service.Service,
+	caller CallerNetworking,
+) (string, error) {
+	name, err := flexVPCNameFromCallerGroups(ctx, ec2Service, caller)
+	if err != nil {
+		return "", err
+	}
+	if name != "" {
+		return name, nil
+	}
+
+	name, err = flexVPCNameFromVPCTag(ctx, ec2Service, caller.VPCID)
+	if err != nil {
+		return "", err
+	}
+	if name != "" {
+		return name, nil
+	}
+
+	return "", fmt.Errorf(
+		"no security group the caller is placed with carries a %s tag, and neither does "+
+			"VPC %s, so the flex VPC the caller belongs to cannot be identified",
+		flex.TagFlexVPCName,
+		caller.VPCID,
+	)
+}
+
+// Tags that mark a group as one Bluelink created inside a flex VPC on an application's
+// behalf, either for a placed workload or for a name the VPC declared.
+//
+// Both are needed. A placed function carries the workload group, and an in-VPC target
+// such as an RDS proxy carries a named group instead, so accepting only the workload
+// tag left every link whose caller is not a function unable to identify its VPC.
+var flexVPCOwnershipTagKeys = []string{
+	flex.TagFlexVPCWorkloadSecurityGroup,
+	flex.TagFlexVPCSecurityGroupName,
+}
+
+// Reads the flex VPC name off a group Bluelink minted for this caller.
+//
+// Narrowed to groups carrying one of the ownership tags above rather than taking any
+// group with a flex VPC name on it, so a group the author attached themselves cannot
+// answer for which flex VPC the caller belongs to.
+//
+// Two groups naming different flex VPCs is reported rather than resolved. It means the
+// caller is placed with groups from two of them, and picking either would make the
+// whole activation depend on the order EC2 happened to return them in.
+func flexVPCNameFromCallerGroups(
+	ctx context.Context,
+	ec2Service ec2service.Service,
+	caller CallerNetworking,
+) (string, error) {
+	output, err := ec2Service.DescribeSecurityGroups(ctx, &ec2.DescribeSecurityGroupsInput{
+		Filters: []ec2types.Filter{
+			{Name: aws.String("group-id"), Values: caller.SecurityGroupIDs},
+			{Name: aws.String("tag-key"), Values: []string{flex.TagFlexVPCName}},
+		},
+	})
+	if err != nil {
+		return "", err
+	}
+	if output == nil {
+		return "", nil
+	}
+
+	names := []string{}
+	for _, group := range output.SecurityGroups {
+		if !mintedForAFlexVPC(group) {
+			continue
+		}
+		name := ec2TagValue(group.Tags, flex.TagFlexVPCName)
+		if name != "" && !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+
+	if len(names) > 1 {
+		slices.Sort(names)
+		return "", fmt.Errorf(
+			"the caller is placed with security groups belonging to more than one flex "+
+				"VPC (%s), and exactly one is required so the networking for the link can "+
+				"be reconciled against the VPC the caller is actually in",
+			strings.Join(names, ", "),
+		)
+	}
+
+	if len(names) == 0 {
+		return "", nil
+	}
+
+	return names[0], nil
+}
+
+func mintedForAFlexVPC(group ec2types.SecurityGroup) bool {
+	for _, key := range flexVPCOwnershipTagKeys {
+		if ec2TagValue(group.Tags, key) != "" {
+			return true
+		}
+	}
+
+	return false
+}
+
+func flexVPCNameFromVPCTag(
 	ctx context.Context,
 	ec2Service ec2service.Service,
 	vpcID string,
@@ -728,17 +841,17 @@ func flexVPCNameForVPC(
 		return "", fmt.Errorf("VPC %s could not be found", vpcID)
 	}
 
-	for _, tag := range output.Vpcs[0].Tags {
-		if aws.ToString(tag.Key) == flex.TagFlexVPCName {
-			return aws.ToString(tag.Value), nil
+	return ec2TagValue(output.Vpcs[0].Tags, flex.TagFlexVPCName), nil
+}
+
+func ec2TagValue(tags []ec2types.Tag, key string) string {
+	for _, tag := range tags {
+		if aws.ToString(tag.Key) == key {
+			return aws.ToString(tag.Value)
 		}
 	}
 
-	return "", fmt.Errorf(
-		"VPC %s carries no %s tag, so it is not a Bluelink-managed flex VPC",
-		vpcID,
-		flex.TagFlexVPCName,
-	)
+	return ""
 }
 
 // Removes the VPC endpoint this link recorded when it was deployed, for the case where

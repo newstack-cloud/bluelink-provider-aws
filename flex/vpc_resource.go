@@ -22,6 +22,7 @@ func VPCResource(
 ) provider.Resource {
 	yamlExample, _ := examples.ReadFile("resources/vpc_basic_yaml.md")
 	yamlRefModeExample, _ := examples.ReadFile("resources/vpc_ref_mode.md")
+	yamlExternalModeExample, _ := examples.ReadFile("resources/vpc_external_mode.md")
 	jsoncExample, _ := examples.ReadFile("resources/vpc_basic_jsonc.md")
 
 	vpcActions := &vpcResourceActions{
@@ -49,6 +50,7 @@ func VPCResource(
 		FormattedExamples: []string{
 			string(yamlExample),
 			string(yamlRefModeExample),
+			string(yamlExternalModeExample),
 			string(jsoncExample),
 		},
 		GetExternalStateFunc: vpcActions.GetExternalState,

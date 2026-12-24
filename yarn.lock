@@ -388,6 +388,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"bluelink-provider-aws@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "bluelink-provider-aws@workspace:."
+  dependencies:
+    "@commitlint/cli": "npm:^17.0.0"
+    "@commitlint/config-conventional": "npm:^17.0.0"
+  languageName: unknown
+  linkType: soft
+
 "callsites@npm:^3.0.0":
   version: 3.1.0
   resolution: "callsites@npm:3.1.0"
@@ -412,15 +421,6 @@ __metadata:
   checksum: 10c0/92ff9b443bfe8abb15f2b1513ca182d16126359ad4f955ebc83dc4ddcc4ef3fdd2c078bc223f2673dc223488e75c99b16cc4d056624374b799e6a1555cf61b23
   languageName: node
   linkType: hard
-
-"bluelink-provider-aws@workspace:.":
-  version: 0.0.0-use.local
-  resolution: "bluelink-provider-aws@workspace:."
-  dependencies:
-    "@commitlint/cli": "npm:^17.0.0"
-    "@commitlint/config-conventional": "npm:^17.0.0"
-  languageName: unknown
-  linkType: soft
 
 "chalk@npm:^4.1.0":
   version: 4.1.2

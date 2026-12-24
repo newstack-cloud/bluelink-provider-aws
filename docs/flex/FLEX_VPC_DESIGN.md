@@ -62,9 +62,20 @@ The mode of the flex VPC resource.
 This can be one of the following values:
 
 - `create`: The flex VPC will be created in the AWS account.
-- `reference`: The flex VPC definition will be a reference to an existing VPC (and related resources) in the AWS account.
+- `reference`: The flex VPC definition will be a reference to an existing VPC (and related resources) in the AWS account, created by another blueprint and resolved by its flex VPC name tag.
+- `external`: The flex VPC definition points at a VPC that Bluelink did not create and does not own, typically one a platform team provides. None of the standard flex VPC tags exist on it, so its topology is declared through `externalNetwork` rather than discovered, and nothing about the VPC itself is provisioned. Only the security group identities placed workloads need are created inside it, and only those are removed on destroy.
 
 **Default:** `create`
+
+### `externalNetwork`
+
+The identity and topology of a VPC Bluelink did not create. Only valid when `mode` is `external`, and required there.
+
+`externalNetwork.vpcId` is the VPC's identity in this mode; `name` becomes a label for what Bluelink creates inside it. `externalNetwork.subnets` is keyed by tier, `private` and `public`, because tier is the only thing placement consumes. Either tier may be omitted, and a workload selecting a tier that was not declared is an error rather than a fallback to the other.
+
+Each tier declares its own `egress`, one of `internet` or `none`. This is declared rather than discovered because it cannot be read back from the API with any confidence: a NAT gateway in a route table is necessary and not sufficient, and a centralised egress VPC reached over a transit gateway attachment presents as a plain route to a transit gateway. In the other modes the equivalent fact is derived from the gateways the resource created, which is what `gateways` reports.
+
+A declared subnet that no longer exists is reported as gone rather than failing the deploy, so that a subnet somebody else removed shows up in a change set instead of blocking every unrelated change in the blueprint.
 
 ### `preset`
 
@@ -324,6 +335,8 @@ The same Flex VPC can be used in multiple blueprints for multiple application an
 
 Links should also use detection of standardised flex VPC tags to determine whether a resource can be modified by a link. If a resource is not tagged with the standard flex VPC tags, the link should instead report the changes that would be required to enable the link.
 
+This is what makes `external` mode workable rather than a special case. A VPC endpoint the VPC's owner created carries no Bluelink tag, so a link reuses it and never modifies or removes it, and the side of the connection that Bluelink does own, the egress on the workload's own security group, is opened as usual. Whether a link may go further than that is decided by the permissions the network's owner grants the deployment role, not by a setting here: a withheld permission is reported as the change the owner would have to make or allow, which is the behaviour this section already describes.
+
 The link tag format is as follows: `bluelink:links:{blueprintInstanceId}={linkName1},{linkName2}` where `{blueprintInstanceId}` is the instance ID of the blueprint that the link is defined in and `{linkName1..N}` is the logical name of the link relative to the blueprint.
 
 For links within the same blueprint, a local blueprint lock will be acquired to ensure only one link in the same blueprint can modify the networking infrastructure for a flex VPC at a time.
@@ -337,3 +350,5 @@ When a link is removed, its name is removed from the tags associated with flex V
 Only one flex VPC definition across all blueprints should have configuration for the same name. All other flex VPC resource definitions must be set with the `mode` field set to `reference`, where validation will fail if a flex VPC in reference mode contains additional configuration.
 
 If you don't set the `mode` field to `reference`, the deployment will fail if the flex VPC has already been created in the target AWS account.
+
+`external` mode is a different case and not a substitute for either. It is for a VPC no blueprint created, so there is no definition elsewhere to be the one holding the configuration. Because the flex VPC `name` is a label in that mode rather than the VPC's identity, two external definitions may legitimately share neither a name nor a VPC, and every lookup of what Bluelink created inside the VPC is scoped by the VPC ID as well as by the name and the owning blueprint instance.

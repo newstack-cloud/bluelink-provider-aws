@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"time"
 
@@ -55,9 +56,11 @@ func (l *vpcResourceActions) Create(
 
 	modeStr := core.StringValue(mode)
 
-	if modeStr == "reference" {
-		// When in reference mode, use get external state to synchronise the resource
-		// in the current blueprint with the resource state in the target AWS account.
+	if slices.Contains(existingVPCModes, modeStr) {
+		// The VPC already exists in both of these modes, so nothing is provisioned for
+		// it here. Get external state synchronises the resource in the current blueprint
+		// with the VPC as it stands in the target AWS account, and the deploy creates
+		// only the security group identities this application needs within it.
 		externalStateOutput, err := l.GetExternalState(ctx, &provider.ResourceGetExternalStateInput{
 			ProviderContext:     input.ProviderContext,
 			CurrentResourceSpec: resourceSpecData,
@@ -68,12 +71,12 @@ func (l *vpcResourceActions) Create(
 			return nil, err
 		}
 
-		return l.referenceModeDeployOutput(ctx, service, input, resourceSpecData, externalStateOutput)
+		return l.existingVPCDeployOutput(ctx, service, input, resourceSpecData, externalStateOutput)
 	}
 
 	// When in create mode, if the VPC already exists, then the deployment should fail
 	// as it indicates that the VPC has been created as a part of a different deployment
-	// and should be defined using the reference mode in the current blueprint.
+	// and should be declared with one of the modes for a VPC that already exists.
 	err = l.validateVPCDoesNotExist(ctx, service, resourceSpecData)
 	if err != nil {
 		return nil, err

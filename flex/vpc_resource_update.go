@@ -3,6 +3,7 @@ package flex
 import (
 	"context"
 	"errors"
+	"slices"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
@@ -33,8 +34,8 @@ func (l *vpcResourceActions) Update(
 
 	modeStr := core.StringValue(mode)
 
-	if modeStr == "reference" {
-		return l.updateReferencedVPC(
+	if slices.Contains(existingVPCModes, modeStr) {
+		return l.updateExistingVPC(
 			ctx,
 			input,
 			service,
@@ -101,9 +102,10 @@ func (l *vpcResourceActions) Update(
 	}, nil
 }
 
-// The shared topology of a referenced VPC belongs to another blueprint, so an update
-// reconciles this application's own named security groups and nothing else.
-func (l *vpcResourceActions) updateReferencedVPC(
+// The topology of a VPC this blueprint did not create belongs to someone else, whether
+// that is another blueprint in reference mode or another team entirely in external mode,
+// so an update reconciles this application's own named security groups and nothing else.
+func (l *vpcResourceActions) updateExistingVPC(
 	ctx context.Context,
 	input *provider.ResourceDeployInput,
 	service ec2service.Service,
@@ -124,8 +126,9 @@ func (l *vpcResourceActions) updateReferencedVPC(
 		core.StringValue(vpcIDValue),
 		currentStateSpecData,
 		updatedResourceSpecData,
-		// A referenced VPC's user tags describe the owner's VPC and are ignored in
-		// this mode, so they are not applied to the groups created here.
+		// The user tags of a VPC this blueprint did not create describe the owner's
+		// VPC and are ignored in these modes, so they are not applied to the groups
+		// created here.
 		core.MappingNodeFields(),
 	)
 	if err != nil {

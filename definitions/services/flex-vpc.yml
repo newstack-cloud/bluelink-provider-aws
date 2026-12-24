@@ -126,10 +126,17 @@ resourceDefinitions:
 
       Modes:
       - create: Creates new VPC infrastructure
-      - reference: References existing VPC infrastructure (no resources created/destroyed)
+      - reference: References VPC infrastructure another blueprint created, resolved by
+        its flex VPC name tag (no resources created/destroyed)
+      - external: Points at a VPC Bluelink did not create and does not own, whose
+        topology is declared through "externalNetwork" rather than discovered from tags.
+        Only the security group identities placed workloads need are created, and only
+        those are removed on destroy.
 
       The resource uses custom flex VPC tags (bluelink:flex-vpc:*) to identify and
-      manage its child resources. User tags are propagated to all child resources.
+      manage its child resources. User tags are propagated to all child resources. In
+      "external" mode no tag is written to the VPC or anything the owner created, so the
+      topology comes from the declaration instead.
 
 dataSourceDefinitions: []
 

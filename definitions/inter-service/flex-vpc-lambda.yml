@@ -55,9 +55,12 @@ linkDefinitions:
       VpcConfig:
 
       1. Reads the flex VPC's computed outputs (subnets, securityGroups) from its
-         resource state. Works identically for a flex VPC in "create" mode and one in
-         "reference" mode (an existing VPC brought into the blueprint), since both
-         populate the same computed outputs.
+         resource state. The subnets are reported in every mode, so placement works the
+         same whether the VPC was created by this blueprint, referenced from another, or
+         declared as external. In "external" mode the VPC belongs to another team, so it
+         reports no gateways and no base security group: the subnets carry the outbound
+         reach the blueprint declared for their tier, and each placed workload gets a
+         security group of its own.
 
       2. Selects subnet IDs by the aws.flexvpc.lambda.subnetType annotation
          (private by default) and assigns the VPC's deny-all-egress security group,

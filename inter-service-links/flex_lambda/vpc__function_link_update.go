@@ -41,8 +41,11 @@ func (l *vpcFunctionLinkActions) UpdateLinkedResources(
 		return nil, err
 	}
 
-	// The flex VPC is the link's other resource; its computed subnets and topology
-	// are read from its resource state (populated for create and reference-mode).
+	// The flex VPC is the link's other resource; its computed subnets are read from its
+	// resource state, in every mode. What varies by mode is where they came from: the
+	// owned modes discover them from tags Bluelink wrote, and external mode reports the
+	// ones the blueprint declared. The gateways and base security group are reported
+	// only by the owned modes, since an external VPC's belong to whoever built it.
 	flexVPCState := input.ResourceAInfo.CurrentResourceState.SpecData
 	identity, err := workloadIdentity(flexVPCState, functionName, input.ResourceBInfo.InstanceID)
 	if err != nil {

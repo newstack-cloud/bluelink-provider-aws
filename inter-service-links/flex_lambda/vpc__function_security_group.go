@@ -19,8 +19,9 @@ import (
 // Identifies the workload a placed function's security group belongs to.
 //
 // A group is scoped to one function within one VPC within one blueprint instance.
-// The instance is part of the identity because a VPC in reference mode is shared
-// between applications, and two of them may each place a function of the same name.
+// The instance is part of the identity because a VPC this blueprint did not create is
+// shared between applications, and two of them may each place a function of the same
+// name. That holds for a referenced VPC and for an external one alike.
 type workloadGroupIdentity struct {
 	vpcID        string
 	vpcName      string

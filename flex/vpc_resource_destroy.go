@@ -3,6 +3,7 @@ package flex
 import (
 	"context"
 	"errors"
+	"slices"
 	"sort"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -79,8 +80,8 @@ func (l *vpcResourceActions) destroySteps(
 	}
 
 	modeStr := core.StringValue(mode)
-	if modeStr == "reference" {
-		return l.destroyReferencedVPC(ctx, service, resourceSpecData, input.InstanceID, input.InstanceName)
+	if slices.Contains(existingVPCModes, modeStr) {
+		return l.destroyExistingVPC(ctx, service, resourceSpecData, input.InstanceID, input.InstanceName)
 	}
 
 	networkACLIDs, err := l.disassociateNetworkACLsFromSubnets(ctx, vpcID, service, resourceSpecData)
@@ -109,6 +110,7 @@ func (l *vpcResourceActions) destroySteps(
 		ctx,
 		service,
 		vpcNameFromSpec(resourceSpecData),
+		vpcID,
 		input.InstanceID,
 	)
 	if err != nil {
@@ -148,10 +150,14 @@ func (l *vpcResourceActions) destroySteps(
 	return l.deleteVPC(ctx, vpcID, service)
 }
 
-// The shared topology belongs to the blueprint that owns the VPC and must survive, but
-// the security groups created for this application's own workloads are this
-// blueprint's to remove.
-func (l *vpcResourceActions) destroyReferencedVPC(
+// Removes what this application created inside a VPC it does not own, and nothing else.
+//
+// The VPC, its subnets, its route tables and its gateways are all left exactly as they
+// were. Both sweeps below are scoped by the VPC and by the tags that record which
+// blueprint instance created a group, because a VPC this blueprint did not create is
+// shared with whoever else has been placed in it, and a peer application's groups are
+// not this blueprint's to remove.
+func (l *vpcResourceActions) destroyExistingVPC(
 	ctx context.Context,
 	service ec2service.Service,
 	resourceSpecData *core.MappingNode,
@@ -171,6 +177,7 @@ func (l *vpcResourceActions) destroyReferencedVPC(
 		ctx,
 		service,
 		vpcNameFromSpec(resourceSpecData),
+		vpcID,
 		instanceID,
 	)
 }

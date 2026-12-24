@@ -29,11 +29,12 @@ import (
 // The rules come later and from elsewhere: the link between a workload and the resource
 // opens a path between the workload's group and this one. The VPC doesn't write rules.
 
-// A referenced VPC is shared and its topology is owned by another blueprint, so the only
-// thing deployed here is this application's own named security groups. Reconciling
-// against the groups discovered for this instance covers the first deploy, a re-deploy
-// after a partial failure, and any later change alike.
-func (l *vpcResourceActions) referenceModeDeployOutput(
+// The topology of a VPC this blueprint did not create belongs to someone else, whether
+// that is another blueprint in reference mode or another team entirely in external mode,
+// so the only thing deployed here is this application's own named security groups.
+// Reconciling against the groups discovered for this instance covers the first deploy, a
+// re-deploy after a partial failure, and any later change alike.
+func (l *vpcResourceActions) existingVPCDeployOutput(
 	ctx context.Context,
 	service ec2service.Service,
 	input *provider.ResourceDeployInput,
@@ -44,7 +45,7 @@ func (l *vpcResourceActions) referenceModeDeployOutput(
 
 	name, hasName := pluginutils.GetValueByPath("$.name", resourceSpecData)
 	if !hasName {
-		return nil, errors.New("name is required for a referenced flex VPC")
+		return nil, errors.New("name is required for an existing flex VPC")
 	}
 	vpcName := core.StringValue(name)
 
@@ -53,7 +54,7 @@ func (l *vpcResourceActions) referenceModeDeployOutput(
 		resourceSpecData: resourceSpecData,
 		vpcName:          vpcName,
 		// Built the same way as every other path, minus the user tags, which
-		// describe the owner's VPC and are ignored in reference mode.
+		// describe the owner's VPC and are ignored wherever the VPC already exists.
 		tags: vpcElementTags(
 			vpcName,
 			core.MappingNodeFields(),
@@ -177,14 +178,27 @@ func toSpecComputedSecurityGroupIdsByName(groupIDs map[string]string) *core.Mapp
 }
 
 // The named groups this blueprint instance owns in the VPC, read back from their tags.
+//
+// Scoped by VPC ID as well as by the flex VPC's name. In create and reference mode the
+// name tag is written onto the VPC itself, so a name identified exactly one VPC and the
+// VPC ID was redundant. External mode deliberately decouples the two: the name is a
+// label for what Bluelink creates inside the VPC, and the same label can be used for
+// two different external VPCs. Without this filter the lookup would return groups from
+// whichever of them it found, so a reconcile would adopt a group in the wrong VPC and a
+// teardown would strip the rules off it and try to delete it.
 func namedSecurityGroupIDs(
 	ctx context.Context,
 	service ec2service.Service,
 	vpcName string,
+	vpcID string,
 	instanceID string,
 ) (map[string]string, error) {
 	output, err := service.DescribeSecurityGroups(ctx, &ec2.DescribeSecurityGroupsInput{
 		Filters: []types.Filter{
+			{
+				Name:   aws.String("vpc-id"),
+				Values: []string{vpcID},
+			},
 			{
 				Name:   aws.String(fmt.Sprintf("tag:%s", TagFlexVPCName)),
 				Values: []string{vpcName},
@@ -236,7 +250,13 @@ func (l *vpcResourceActions) reconcileNamedSecurityGroups(
 	service ec2service.Service,
 	vpcCtx *vpcContext,
 ) (map[string]string, error) {
-	existing, err := namedSecurityGroupIDs(ctx, service, vpcCtx.vpcName, vpcCtx.instanceID)
+	existing, err := namedSecurityGroupIDs(
+		ctx,
+		service,
+		vpcCtx.vpcName,
+		aws.ToString(vpcCtx.vpcID),
+		vpcCtx.instanceID,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -292,9 +312,10 @@ func (l *vpcResourceActions) deleteNamedSecurityGroups(
 	ctx context.Context,
 	service ec2service.Service,
 	vpcName string,
+	vpcID string,
 	instanceID string,
 ) error {
-	groupIDs, err := namedSecurityGroupIDs(ctx, service, vpcName, instanceID)
+	groupIDs, err := namedSecurityGroupIDs(ctx, service, vpcName, vpcID, instanceID)
 	if err != nil {
 		return err
 	}

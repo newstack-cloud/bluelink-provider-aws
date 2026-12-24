@@ -41,6 +41,7 @@ func (s *FlexVPCResourceDestroySuite) Test_destroy() {
 	testCases := []plugintestutils.ResourceDestroyTestCase[*aws.Config, ec2service.Service]{
 		createSuccessfulDestroyTestCase(providerCtx, loader),
 		createReferenceModeDestroyTestCase(providerCtx, loader),
+		createExternalModeDestroyTestCase(providerCtx, loader),
 		createMissingVPCIDTestCase(providerCtx, loader),
 		createPartialCreateDestroyTestCase(providerCtx, loader),
 		createPartialCreateNothingDeployedTestCase(providerCtx, loader),
@@ -341,6 +342,121 @@ func createReferenceModeDestroyTestCase(
 			"DeleteInternetGateway",
 			"DeleteSubnet",
 			"DeleteVpc",
+		},
+	}
+}
+
+// The central promise of external mode, as a test. A VPC Bluelink did not create is
+// shared with whoever else its owner has placed in it, so a teardown that reached past
+// this application's own security groups would take down other people's networking.
+//
+// State deliberately carries every component an owned VPC's teardown would delete, so
+// the test fails if the mode branch is ever lost and the full teardown runs against a
+// network this blueprint does not own.
+func createExternalModeDestroyTestCase(
+	providerCtx provider.Context,
+	loader *testutils.MockAWSConfigLoader,
+) plugintestutils.ResourceDestroyTestCase[*aws.Config, ec2service.Service] {
+	service := ec2mock.CreateEc2ServiceMock(
+		// This application owns no groups in the external VPC, so the two tag-scoped
+		// sweeps find nothing and there is nothing at all for the destroy to remove.
+		ec2mock.WithDescribeSecurityGroupsOutput(&ec2.DescribeSecurityGroupsOutput{}),
+		// Answers the first call an owned VPC's teardown makes, which this mode must
+		// never reach. Without it, losing the mode branch fails this test with a nil
+		// dereference deep in that teardown instead of on the assertions below, which
+		// say plainly what went wrong.
+		ec2mock.WithDescribeNetworkAclsOutput(&ec2.DescribeNetworkAclsOutput{
+			NetworkAcls: []types.NetworkAcl{
+				{NetworkAclId: aws.String("acl-platform-default")},
+			},
+		}),
+	)
+
+	resourceState := &state.ResourceState{
+		SpecData: core.MappingNodeFields(
+			"name", core.MappingNodeFromString("app-network"),
+			"mode", core.MappingNodeFromString(ModeExternal),
+			"vpcId", core.MappingNodeFromString("vpc-owned-by-the-platform-team"),
+			"externalNetwork", core.MappingNodeFields(
+				"vpcId", core.MappingNodeFromString("vpc-owned-by-the-platform-team"),
+				"subnets", core.MappingNodeFields(
+					"private", core.MappingNodeFields(
+						"ids", core.MappingNodeItems(
+							core.MappingNodeFromString("subnet-platform-private-a"),
+						),
+						"egress", core.MappingNodeFromString(EgressInternet),
+					),
+				),
+			),
+			// None of the following is reported by external mode, and all of it is
+			// here anyway: if the teardown ever reads these rather than the mode, the
+			// assertions below are what catches it.
+			"subnets", core.MappingNodeFields(
+				"subnet-platform-private-a", core.MappingNodeFields(
+					"id", core.MappingNodeFromString("subnet-platform-private-a"),
+				),
+			),
+			"routeTables", core.MappingNodeItems(
+				core.MappingNodeFields(
+					"id", core.MappingNodeFromString("rtb-platform"),
+				),
+			),
+			"networkAcls", core.MappingNodeItems(
+				core.MappingNodeFields(
+					"id", core.MappingNodeFromString("acl-platform"),
+				),
+			),
+			"securityGroupIds", core.MappingNodeItems(
+				core.MappingNodeFromString("sg-platform-base"),
+			),
+			"gateways", core.MappingNodeFields(
+				"internetGatewayId", core.MappingNodeFromString("igw-platform"),
+				"natGateways", core.MappingNodeItems(
+					core.MappingNodeFields(
+						"id", core.MappingNodeFromString("nat-platform"),
+						"elasticIpId", core.MappingNodeFromString("eip-platform"),
+					),
+				),
+			),
+		),
+	}
+
+	return plugintestutils.ResourceDestroyTestCase[*aws.Config, ec2service.Service]{
+		Name: "leaves every part of an external VPC that this application did not create",
+		ServiceFactory: func(awsConfig *aws.Config, providerContext provider.Context) ec2service.Service {
+			return service
+		},
+		ServiceMockCalls: &service.MockCalls,
+		ConfigStore: utils.NewAWSConfigStore(
+			[]string{},
+			utils.AWSConfigFromProviderContext,
+			loader,
+			utils.AWSConfigCacheKey,
+		),
+		Input: &provider.ResourceDestroyInput{
+			ProviderContext: providerCtx,
+			ResourceState:   resourceState,
+		},
+		ExpectError:          false,
+		DestroyActionsCalled: map[string]any{},
+		DestroyActionsNotCalled: []string{
+			"DeleteVpc",
+			"DeleteSubnet",
+			"DeleteRouteTable",
+			"DisassociateRouteTable",
+			"DeleteNatGateway",
+			"ReleaseAddress",
+			"DetachInternetGateway",
+			"DeleteInternetGateway",
+			"DeleteEgressOnlyInternetGateway",
+			"DeleteNetworkAcl",
+			"ReplaceNetworkAclAssociation",
+			"DeleteSecurityGroup",
+			"RevokeSecurityGroupIngress",
+			"RevokeSecurityGroupEgress",
+			"ModifyVpcAttribute",
+			"CreateTags",
+			"DeleteTags",
 		},
 	}
 }

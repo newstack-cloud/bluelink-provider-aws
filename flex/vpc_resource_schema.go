@@ -12,7 +12,12 @@ func vpcResourceSchema() *provider.ResourceDefinitionsSchema {
 		Type:        provider.ResourceDefinitionsSchemaTypeObject,
 		Label:       "FlexVPCDefinition",
 		Description: "The definition of an AWS Flex VPC.",
-		Required:    []string{"name", "preset", "cidrBlock", "region"},
+		// Only the name. Required is checked against what the blueprint authored rather
+		// than against the resolved spec, so listing a field here makes it mandatory even
+		// where a default would supply it and even where this schema rejects it. With
+		// preset, cidrBlock and region listed, no spec could satisfy both this list and
+		// the modes that reject those three.
+		Required: []string{"name"},
 		Attributes: map[string]*provider.ResourceDefinitionsSchema{
 			"name": {
 				Type: provider.ResourceDefinitionsSchemaTypeString,
@@ -58,15 +63,23 @@ func vpcResourceSchema() *provider.ResourceDefinitionsSchema {
 					"tags the other modes resolve a topology from, and the two facts that matter " +
 					"cannot be read back from the API with any confidence: which subnets are the " +
 					"private tier, and whether outbound internet actually works.",
-				Nullable:     true,
-				MustRecreate: true,
-				ValidateFunc: conflictsWithModeIn(ModeCreate, ModeReference),
+				Nullable: true,
+				// Deliberately not MustRecreate on the object. MustRecreate propagates from a
+				// parent to every descendant, so flagging the declaration would make editing a
+				// tier's egress, or adding one subnet to a tier, recreate the resource. The
+				// recreate tears down the security groups placed workloads are using, which the
+				// workloads still hold, so the teardown cannot complete. Only the identity below
+				// warrants it.
+				ValidateFunc: validateExternalNetwork,
 				Attributes: map[string]*provider.ResourceDefinitionsSchema{
 					"vpcId": {
 						Type: provider.ResourceDefinitionsSchemaTypeString,
 						Description: "The ID of the existing VPC, which is its identity in this mode. " +
 							"The \"name\" field is a label used to tag what Bluelink creates inside it, " +
 							"and is not used to locate it.",
+						// Changing which VPC an application is placed in is not an in-place
+						// update: everything Bluelink created lives in the old one.
+						MustRecreate: true,
 					},
 					"subnets": {
 						Type:  provider.ResourceDefinitionsSchemaTypeObject,
@@ -173,15 +186,20 @@ func vpcResourceSchema() *provider.ResourceDefinitionsSchema {
 			// to allow for detecting changes to the core network infrastructure resources created
 			// for a flex VPC (subnets, route tables, security groups, network ACLs, gateways).
 			"vpcId": {
-				Type:        provider.ResourceDefinitionsSchemaTypeString,
-				Description: "The ID of the concrete AWS VPC that will be created or referenced.",
-				Computed:    true,
+				Type: provider.ResourceDefinitionsSchemaTypeString,
+				Description: "The ID of the concrete AWS VPC. Created in \"create\" mode, " +
+					"discovered in \"reference\" mode, and in \"external\" mode the ID the " +
+					"blueprint declared in \"externalNetwork\".",
+				Computed: true,
 			},
 			"subnets": {
-				Type:        provider.ResourceDefinitionsSchemaTypeMap,
-				Description: "A map of the subnets that will be created or referenced.",
-				Computed:    true,
-				TrackDrift:  true,
+				Type: provider.ResourceDefinitionsSchemaTypeMap,
+				Description: "A map of the subnets of the VPC, keyed by the subnet's name in " +
+					"\"create\" and \"reference\" mode, and by its ID in \"external\" mode, where " +
+					"there is no name tag to key on and the ID is the only name the blueprint " +
+					"gave it.",
+				Computed:   true,
+				TrackDrift: true,
 				MapValues: &provider.ResourceDefinitionsSchema{
 					Type:        provider.ResourceDefinitionsSchemaTypeObject,
 					Label:       "SubnetInfo",
@@ -205,8 +223,27 @@ func vpcResourceSchema() *provider.ResourceDefinitionsSchema {
 							Type:        provider.ResourceDefinitionsSchemaTypeString,
 							Description: "The tier of the subnet, either \"public\" or \"private\". Links that place resources in the VPC use this to select subnets by tier.",
 							AllowedValues: []*core.MappingNode{
-								core.MappingNodeFromString("public"),
-								core.MappingNodeFromString("private"),
+								core.MappingNodeFromString(SubnetTierPublic),
+								core.MappingNodeFromString(SubnetTierPrivate),
+							},
+						},
+						"cidrBlock": {
+							Type: provider.ResourceDefinitionsSchemaTypeString,
+							Description: "The IPv4 CIDR block of the subnet. Only present in " +
+								"\"external\" mode, where a check for whether a workload can already " +
+								"reach a VPC endpoint has to match the subnet's range against the " +
+								"rules on a security group the VPC's owner controls.",
+						},
+						"egress": {
+							Type: provider.ResourceDefinitionsSchemaTypeString,
+							Description: "The outbound reach this subnet's tier provides, as declared " +
+								"in \"externalNetwork\". Only present in \"external\" mode: in the other " +
+								"modes outbound reach is derived from the gateways this resource " +
+								"created, which is what \"gateways\" reports. Links that place a " +
+								"workload read this to decide what egress the workload can be given.",
+							AllowedValues: []*core.MappingNode{
+								core.MappingNodeFromString(EgressInternet),
+								core.MappingNodeFromString(EgressNone),
 							},
 						},
 					},
@@ -223,7 +260,9 @@ func vpcResourceSchema() *provider.ResourceDefinitionsSchema {
 					"The \"light\" preset provides a single private subnet in one availability zone, which does " +
 					"not satisfy those services. " +
 					"For presets without private subnets (\"public\", \"light-public\"), this is an empty list. " +
-					"In \"reference\" mode, this reflects the referenced VPC's private-tagged subnets with no guaranteed minimum.",
+					"In \"reference\" mode, this reflects the referenced VPC's private-tagged subnets with no guaranteed minimum. " +
+					"In \"external\" mode, it reflects the subnets declared in the private tier of \"externalNetwork\", also with no " +
+					"guaranteed minimum, and a declared subnet that no longer exists is reported as gone rather than failing the deploy.",
 				Computed:   true,
 				TrackDrift: true,
 				Items: &provider.ResourceDefinitionsSchema{
@@ -238,7 +277,9 @@ func vpcResourceSchema() *provider.ResourceDefinitionsSchema {
 					"The \"standard\" and \"public\" presets provide 3 public subnets across 3 distinct " +
 					"availability zones; the \"light\" and \"light-public\" presets provide a single public subnet. " +
 					"For the \"isolated\" preset, this is an empty list. " +
-					"In \"reference\" mode, this reflects the referenced VPC's public-tagged subnets with no guaranteed minimum.",
+					"In \"reference\" mode, this reflects the referenced VPC's public-tagged subnets with no guaranteed minimum. " +
+					"In \"external\" mode, it reflects the subnets declared in the public tier of \"externalNetwork\", also with no " +
+					"guaranteed minimum.",
 				Computed:   true,
 				TrackDrift: true,
 				Items: &provider.ResourceDefinitionsSchema{
@@ -247,10 +288,13 @@ func vpcResourceSchema() *provider.ResourceDefinitionsSchema {
 				},
 			},
 			"routeTables": {
-				Type:        provider.ResourceDefinitionsSchemaTypeArray,
-				Description: "A list of the route tables that will be created or referenced.",
-				Computed:    true,
-				TrackDrift:  true,
+				Type: provider.ResourceDefinitionsSchemaTypeArray,
+				Description: "A list of the route tables that will be created or referenced. " +
+					"Always empty in \"external\" mode: the route tables of a VPC Bluelink did not " +
+					"create belong to whoever built it, and nothing here creates, changes or " +
+					"removes any of them, so this resource does not speak for them.",
+				Computed:   true,
+				TrackDrift: true,
 				Items: &provider.ResourceDefinitionsSchema{
 					Type:        provider.ResourceDefinitionsSchemaTypeObject,
 					Label:       "RouteTableInfo",
@@ -297,20 +341,26 @@ func vpcResourceSchema() *provider.ResourceDefinitionsSchema {
 				},
 			},
 			"securityGroupIds": {
-				Type:        provider.ResourceDefinitionsSchemaTypeArray,
-				Description: "A list of the security groups that will be created or referenced.",
-				Computed:    true,
-				TrackDrift:  true,
+				Type: provider.ResourceDefinitionsSchemaTypeArray,
+				Description: "A list of the security groups that will be created or referenced. " +
+					"This is the VPC's own base group, which every caller in the VPC shares. " +
+					"Always empty in \"external\" mode, where nothing creates one: adopting a " +
+					"group the VPC's owner made would hand callers reach that was never granted " +
+					"to them. Reference \"securityGroupIdsByName\" instead, which is populated in " +
+					"every mode.",
+				Computed:   true,
+				TrackDrift: true,
 				Items: &provider.ResourceDefinitionsSchema{
 					Type:        provider.ResourceDefinitionsSchemaTypeString,
 					Description: "The ID of the security group.",
 				},
 			},
 			"networkAcls": {
-				Type:        provider.ResourceDefinitionsSchemaTypeMap,
-				Description: "A map of the network ACLs that will be created or referenced.",
-				Computed:    true,
-				TrackDrift:  true,
+				Type: provider.ResourceDefinitionsSchemaTypeMap,
+				Description: "A map of the network ACLs that will be created or referenced. " +
+					"Always empty in \"external\" mode, for the same reason as \"routeTables\".",
+				Computed:   true,
+				TrackDrift: true,
 				MapValues: &provider.ResourceDefinitionsSchema{
 					Type:        provider.ResourceDefinitionsSchemaTypeObject,
 					Label:       "NetworkAclInfo",
@@ -332,11 +382,14 @@ func vpcResourceSchema() *provider.ResourceDefinitionsSchema {
 				},
 			},
 			"gateways": {
-				Type:        provider.ResourceDefinitionsSchemaTypeObject,
-				Description: "A structure containing internet and NAT gateways that will be created or referenced.",
-				Computed:    true,
-				TrackDrift:  true,
-				Required:    []string{"natGateways"},
+				Type: provider.ResourceDefinitionsSchemaTypeObject,
+				Description: "A structure containing internet and NAT gateways that will be created " +
+					"or referenced. Reports no gateways in \"external\" mode, where they belong to " +
+					"whoever built the VPC. What a workload placed there may reach outbound comes " +
+					"from the \"egress\" declared on its subnet's tier instead.",
+				Computed:   true,
+				TrackDrift: true,
+				Required:   []string{"natGateways"},
 				Attributes: map[string]*provider.ResourceDefinitionsSchema{
 					"internetGatewayId": {
 						Type: provider.ResourceDefinitionsSchemaTypeString,

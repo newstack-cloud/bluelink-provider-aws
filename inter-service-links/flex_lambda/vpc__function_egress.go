@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/newstack-cloud/bluelink-provider-aws/flex"
 	"github.com/newstack-cloud/bluelink/libs/blueprint/core"
 	"github.com/newstack-cloud/bluelink/libs/blueprint/provider"
 	"github.com/newstack-cloud/bluelink/libs/plugin-framework/sdk/pluginutils"
@@ -105,6 +106,10 @@ func resolveEgressPlan(
 // VPC's computed gateways is what separates full internet from none. A public subnet
 // has no NAT gateway by design and reaches IPv6 through the internet gateway.
 func availableEgressReach(flexVPCSpecData *core.MappingNode, subnetType string) egressReach {
+	if declared, isDeclared := declaredTierEgress(flexVPCSpecData, subnetType); isDeclared {
+		return declared
+	}
+
 	if subnetType == "public" {
 		if hasInternetGateway(flexVPCSpecData) {
 			return egressIPv6Only
@@ -119,6 +124,49 @@ func availableEgressReach(flexVPCSpecData *core.MappingNode, subnetType string) 
 	// A private subnet with no NAT gateway is the isolated preset, which routes
 	// neither address family to the internet.
 	return egressNone
+}
+
+// The outbound reach a tier declares, for a VPC Bluelink does not own.
+//
+// The gateways of an external VPC belong to whoever built it, so the flex VPC reports
+// none, and the checks below would read every tier of it as having no outbound path at
+// all. The declaration is the only source for this, and it travels on each subnet of
+// the tier.
+//
+// The second return distinguishes "declared as none" from "not declared", which the
+// reach value alone cannot: the first is an answer and the second means fall through
+// to the gateways a VPC Bluelink created reports.
+func declaredTierEgress(
+	flexVPCSpecData *core.MappingNode,
+	subnetType string,
+) (egressReach, bool) {
+	subnets, hasSubnets := pluginutils.GetValueByPath("$.subnets", flexVPCSpecData)
+	if !hasSubnets || subnets == nil {
+		return egressNone, false
+	}
+
+	for _, subnet := range subnets.Fields {
+		tier, _ := pluginutils.GetValueByPath("$.subnetType", subnet)
+		if core.StringValue(tier) != subnetType {
+			continue
+		}
+
+		egress, _ := pluginutils.GetValueByPath("$.egress", subnet)
+		switch core.StringValue(egress) {
+		case flex.EgressNone:
+			return egressNone, true
+		case flex.EgressInternet:
+			// A VPC-attached function is never given a public IPv4 address, so a public
+			// tier's declared internet reach is IPv6 only, exactly as it is for a VPC
+			// Bluelink created.
+			if subnetType == flex.SubnetTierPublic {
+				return egressIPv6Only, true
+			}
+			return egressFull, true
+		}
+	}
+
+	return egressNone, false
 }
 
 func hasNATGateway(flexVPCSpecData *core.MappingNode) bool {
