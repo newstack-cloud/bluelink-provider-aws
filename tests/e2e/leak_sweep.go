@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -121,6 +122,15 @@ func registerSweepScope(scope string) {
 	defer sweepRegistry.mu.Unlock()
 
 	sweepRegistry.scopes = append(sweepRegistry.scopes, scope)
+}
+
+// Set by the ECS fixture. The ECS, load balancer, log group and default VPC security
+// group finders run only in a process that created those resources, so a run without
+// the ECS test needs neither their permissions nor their reach into the account.
+var ecsSweepEnabled atomic.Bool
+
+func enableECSSweep() {
+	ecsSweepEnabled.Store(true)
 }
 
 func registeredSweepScopes() []string {
@@ -260,13 +270,17 @@ func (c *sweepClients) sweepOnce(ctx context.Context, scopes []string) []leakedR
 		c.leakedRDSClusters,
 		c.leakedRDSSubnetGroups,
 		c.leakedFlexVPCs,
-		c.leakedECSServices,
-		c.leakedECSClusters,
-		c.leakedECSTaskDefinitions,
-		c.leakedLoadBalancers,
-		c.leakedTargetGroups,
-		c.leakedLogGroups,
-		c.leakedDefaultVPCSecurityGroups,
+	}
+	if ecsSweepEnabled.Load() {
+		finders = append(finders,
+			c.leakedECSServices,
+			c.leakedECSClusters,
+			c.leakedECSTaskDefinitions,
+			c.leakedLoadBalancers,
+			c.leakedTargetGroups,
+			c.leakedLogGroups,
+			c.leakedDefaultVPCSecurityGroups,
+		)
 	}
 
 	leaks := []leakedResource{}

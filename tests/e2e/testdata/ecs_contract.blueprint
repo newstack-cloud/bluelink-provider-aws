@@ -1,0 +1,279 @@
+version "2025-11-02"
+
+# The ECS contract (NEW-130): the AWS resources an ECS target emits for the
+# smallest real app. One HTTP handler on Fargate, behind a load balancer, in the
+# account's default VPC, reading from one SQS queue.
+#
+# The provider's end-to-end suite deploys this file, and the transformer's
+# pipeline test for its aws target checks that it emits the same resources.
+#
+# This is the first version, not a frozen one. A later slice that changes what the
+# target emits changes this file in the same pull request. Where a later slice owns
+# a choice, the comment on it says which.
+#
+# The resource names here are plain. The transformer's naming convention is
+# NEW-133's to decide, and it renames them when it does.
+
+variable namePrefix: string {}
+
+variable region: string {}
+
+# The security groups are created by the test and passed in. They stand in for the
+# groups the placement links will create once a flex VPC can adopt the default VPC
+# (NEW-21) and place ECS services and load balancers in it (NEW-140, NEW-134). The
+# provider has no security group resource, by design, so until then this contract
+# doesn't say what an ECS target emits for networking in the default VPC.
+#
+# The load balancer's group allows HTTP from anywhere; the service's allows the
+# container port from the load balancer's group only.
+variable loadBalancerSecurityGroupId: string {}
+
+variable serviceSecurityGroupId: string {}
+
+data defaultVpc: aws/ec2/defaultVpc {
+    filter "region" == variables.region
+
+    export vpcId: string
+    export subnetIds: array
+}
+
+resource appQueue: aws/sqs/queue {
+    spec {
+        queueName = "${variables.namePrefix}-app-queue"
+    }
+}
+
+resource appLogGroup: aws/logs/logGroup {
+    spec {
+        logGroupName = "/ecs/${variables.namePrefix}-app"
+        retentionInDays = 7
+    }
+}
+
+# Used by ECS itself, not the app: pulling the image and writing the container's
+# logs. The AWS-managed policy grants both.
+resource appExecutionRole: aws/iam/role {
+    spec {
+        roleName = "${variables.namePrefix}-app-execution-role"
+        assumeRolePolicyDocument = {
+            version = "2012-10-17",
+            statement = [
+                {
+                    effect = "Allow",
+                    principal = { service = "ecs-tasks.amazonaws.com" },
+                    action = "sts:AssumeRole"
+                }
+            ]
+        }
+        managedPolicyArns = [
+            "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+        ]
+    }
+}
+
+# Used by the app's own code. It holds only what the app's links grant.
+resource appTaskRole: aws/iam/role {
+    spec {
+        roleName = "${variables.namePrefix}-app-task-role"
+        assumeRolePolicyDocument = {
+            version = "2012-10-17",
+            statement = [
+                {
+                    effect = "Allow",
+                    principal = { service = "ecs-tasks.amazonaws.com" },
+                    action = "sts:AssumeRole"
+                }
+            ]
+        }
+    }
+}
+
+# A stand-in for the ECS-to-queue link (NEW-132), which replaces it. Consume-only:
+# the app reads the queue and doesn't send to it. Which resource the link starts
+# from, the task definition or the service, is NEW-131's to decide.
+resource appQueueAccess: aws/iam/rolePolicy {
+    spec {
+        roleName = appTaskRole.spec.roleName
+        policyName = "${variables.namePrefix}-app-queue-access"
+        policyDocument = {
+            version = "2012-10-17",
+            statement = [
+                {
+                    effect = "Allow",
+                    action = [
+                        "sqs:ReceiveMessage",
+                        "sqs:DeleteMessage",
+                        "sqs:ChangeMessageVisibility",
+                        "sqs:GetQueueAttributes"
+                    ],
+                    resource = appQueue.spec.arn
+                }
+            ]
+        }
+    }
+}
+
+# HTTP only: HTTPS needs the ACM certificate resource (NEW-136).
+#
+# The load balancer and the target group have no name: AWS caps both at 32
+# characters, so AWS generates them. The run's name prefix alone is longer than that.
+# A Name tag carries the readable name instead, which is also how the end-to-end
+# suite's leftover sweep finds them.
+resource appLoadBalancer: aws/elasticloadbalancingv2/loadBalancer {
+    spec {
+        type = "application"
+        scheme = "internet-facing"
+        subnets = datasources.defaultVpc.subnetIds
+        securityGroups = [variables.loadBalancerSecurityGroupId]
+        tags = [
+            {
+                key = "Name",
+                value = "${variables.namePrefix}-app"
+            }
+        ]
+    }
+}
+
+# targetType "ip" is required for Fargate tasks.
+resource appTargetGroup: aws/elasticloadbalancingv2/targetGroup {
+    spec {
+        targetType = "ip"
+        protocol = "HTTP"
+        port = 80
+        vpcId = datasources.defaultVpc.vpcId
+        healthCheckPath = "/"
+        # A new task counts as healthy after two passing checks 10 seconds apart,
+        # about 20 seconds, where the defaults (30 seconds, five checks) take about
+        # two and a half minutes. Every deploy and circuit-breaker decision waits on it.
+        healthCheckIntervalSeconds = 10
+        healthyThresholdCount = 2
+        # How long the load balancer lets in-flight requests finish before it removes
+        # a task, on every redeploy and destroy. AWS's default is 300 seconds.
+        #
+        # 30 seconds suits this app because it only serves short HTTP requests. Don't
+        # copy it to every app: a WebSocket API's connections would be cut 30 seconds
+        # into each deploy. The transformer (NEW-133) chooses the delay from the
+        # app's APIs, longer when it has WebSocket APIs.
+        targetGroupAttributes = [
+            {
+                key = "deregistration_delay.timeout_seconds",
+                value = "30"
+            }
+        ]
+        tags = [
+            {
+                key = "Name",
+                value = "${variables.namePrefix}-app"
+            }
+        ]
+    }
+}
+
+resource appListener: aws/elasticloadbalancingv2/listener {
+    spec {
+        loadBalancerArn = appLoadBalancer.spec.loadBalancerArn
+        protocol = "HTTP"
+        port = 80
+        defaultActions = [
+            {
+                type = "forward",
+                targetGroupArn = appTargetGroup.spec.targetGroupArn
+            }
+        ]
+    }
+}
+
+resource appCluster: aws/ecs/cluster {
+    spec {
+        clusterName = "${variables.namePrefix}-app"
+    }
+}
+
+resource appTaskDefinition: aws/ecs/taskDefinition {
+    spec {
+        family = "${variables.namePrefix}-app"
+        requiresCompatibilities = ["FARGATE"]
+        networkMode = "awsvpc"
+        cpu = "256"
+        memory = "512"
+        executionRoleArn = appExecutionRole.spec.arn
+        taskRoleArn = appTaskRole.spec.arn
+        containerDefinitions = [
+            {
+                name = "app",
+                # A public HTTP image: it proves the AWS side but doesn't read the
+                # queue, so nothing uses the task role's grant yet. The real app
+                # comes with NEW-128, and its container port may differ from 80.
+                image = "public.ecr.aws/nginx/nginx:stable",
+                essential = true,
+                portMappings = [
+                    {
+                        containerPort = 80,
+                        protocol = "tcp"
+                    }
+                ],
+                environment = [
+                    {
+                        name = "APP_QUEUE_URL",
+                        value = appQueue.spec.queueUrl
+                    }
+                ],
+                logConfiguration = {
+                    logDriver = "awslogs",
+                    options = {
+                        "awslogs-group" = appLogGroup.spec.logGroupName,
+                        "awslogs-region" = variables.region,
+                        "awslogs-stream-prefix" = "app"
+                    }
+                }
+            }
+        ]
+    }
+}
+
+# The listener must exist before the service registers with its target group,
+# or ECS rejects the service. The reference to the target group alone doesn't
+# order the service after the listener.
+resource appService: aws/ecs/service {
+    dependsOn = ["appListener"]
+    spec {
+        serviceName = "${variables.namePrefix}-app"
+        cluster = appCluster.spec.arn
+        taskDefinition = appTaskDefinition.spec.taskDefinitionArn
+        launchType = "FARGATE"
+        desiredCount = 1
+        # How long ECS ignores failed load balancer health checks after a task
+        # starts, so a slow-starting app isn't replaced before it's ready.
+        healthCheckGracePeriodSeconds = 60
+        networkConfiguration = {
+            awsvpcConfiguration = {
+                subnets = datasources.defaultVpc.subnetIds,
+                securityGroups = [variables.serviceSecurityGroupId],
+                # The default VPC's subnets are public with no NAT gateway, so
+                # tasks need a public IP to pull the image.
+                assignPublicIp = "ENABLED"
+            }
+        }
+        loadBalancers = [
+            {
+                containerName = "app",
+                containerPort = 80,
+                targetGroupArn = appTargetGroup.spec.targetGroupArn
+            }
+        ]
+        deploymentConfiguration = {
+            deploymentCircuitBreaker = {
+                enable = true,
+                rollback = true
+            }
+        }
+    }
+}
+
+export loadBalancerDnsName: string {
+    field = resources.appLoadBalancer.spec.dnsName
+}
+
+export queueUrl: string {
+    field = resources.appQueue.spec.queueUrl
+}
