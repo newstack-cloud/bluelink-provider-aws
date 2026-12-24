@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.0] - 2026-12-24
+
+### Bug Fixes
+
+- **awsgen:** Keep objects whose oneOf or anyOf only lists required fields([6fe94c3](https://github.com/newstack-cloud/bluelink-provider-aws/commit/6fe94c302b8ef9c2f3f37ad33892d4e1b902d29e))
+
+### Features
+
+- Add the aws/ec2/defaultVpc data source([f6984a7](https://github.com/newstack-cloud/bluelink-provider-aws/commit/f6984a7c1073cfdae1c52be4be043a55faea1cc7))
+- **cloudcontrol:** Add ECS, ECR, ELBv2 and Application Auto Scaling types([8e857f6](https://github.com/newstack-cloud/bluelink-provider-aws/commit/8e857f6c91e277b6fd0a50d612f6639527a73baa))
+- **cloudcontrol:** Make dependants wait for ECS services, and curate the ECS examples (#31)([2b215c8](https://github.com/newstack-cloud/bluelink-provider-aws/commit/2b215c852b1558ee2a4964033fbb460353681a25))
+
+### Testing
+
+- **e2e:** Wait for Cloud Control deletes in the leak sweep([9494f02](https://github.com/newstack-cloud/bluelink-provider-aws/commit/9494f029e3f3beb2ce8f63ab9c4d1266258b81da))
+- **e2e:** Sweep leftover ECS, load balancer and log group resources([28f40d7](https://github.com/newstack-cloud/bluelink-provider-aws/commit/28f40d70bff1019e9a6b9ab12eaeab15af33298b))
+- **e2e:** Add the ECS contract blueprint([76efef0](https://github.com/newstack-cloud/bluelink-provider-aws/commit/76efef0892edb68a99dd771bbf1f13c578ed570c))
+- **e2e:** Fail the leak sweep when it can't list everything([5271e77](https://github.com/newstack-cloud/bluelink-provider-aws/commit/5271e77741c8304e5a173ba3d71d869321a6f5a5))
 ## [0.5.1] - 2026-10-13
 
 ### Bug Fixes
