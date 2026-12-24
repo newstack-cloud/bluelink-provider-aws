@@ -321,9 +321,9 @@ func (c *sweepClients) deleteLeak(ctx context.Context, leak leakedResource) erro
 	case kindEventBridgeRule:
 		return c.deleteRule(ctx, leak.deleteHandle())
 	case kindRDSCluster:
-		return c.deleteCloudControlResource(ctx, "AWS::RDS::DBCluster", leak.deleteHandle())
+		return c.deleteCloudControlResourceAndWait(ctx, "AWS::RDS::DBCluster", leak.deleteHandle())
 	case kindRDSSubnetGroup:
-		return c.deleteCloudControlResource(ctx, "AWS::RDS::DBSubnetGroup", leak.deleteHandle())
+		return c.deleteCloudControlResourceAndWait(ctx, "AWS::RDS::DBSubnetGroup", leak.deleteHandle())
 	case kindFlexVPC:
 		return c.deleteVPC(ctx, leak.deleteHandle())
 	default:
