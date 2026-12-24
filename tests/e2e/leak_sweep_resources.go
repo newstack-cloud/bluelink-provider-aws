@@ -4,10 +4,13 @@ package e2e
 
 import (
 	"context"
+	"fmt"
 	"strings"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/cloudcontrol"
+	cctypes "github.com/aws/aws-sdk-go-v2/service/cloudcontrol/types"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
 	ec2types "github.com/aws/aws-sdk-go-v2/service/ec2/types"
@@ -148,17 +151,14 @@ func (c *sweepClients) leakedCloudControlResources(
 	typeName string,
 	kind string,
 ) []leakedResource {
-	output, err := c.cloudcontrol.ListResources(ctx, &cloudcontrol.ListResourcesInput{
-		TypeName: aws.String(typeName),
-	})
+	identifiers, err := c.listCloudControlIdentifiers(ctx, typeName, nil)
 	if err != nil {
 		sweepWarn("list "+typeName, err)
 		return nil
 	}
 
 	leaks := []leakedResource{}
-	for _, descriptor := range output.ResourceDescriptions {
-		identifier := aws.ToString(descriptor.Identifier)
+	for _, identifier := range identifiers {
 		if nameInScopes(identifier, scopes) {
 			leaks = append(leaks, newLeak(kind, identifier))
 		}
@@ -284,15 +284,73 @@ func (c *sweepClients) deleteRule(ctx context.Context, name string) error {
 	return err
 }
 
-func (c *sweepClients) deleteCloudControlResource(
+func (c *sweepClients) listCloudControlIdentifiers(
+	ctx context.Context,
+	typeName string,
+	resourceModel *string,
+) ([]string, error) {
+	identifiers := []string{}
+	paginator := cloudcontrol.NewListResourcesPaginator(c.cloudcontrol, &cloudcontrol.ListResourcesInput{
+		TypeName:      aws.String(typeName),
+		ResourceModel: resourceModel,
+	})
+	for paginator.HasMorePages() {
+		page, err := paginator.NextPage(ctx)
+		if err != nil {
+			return identifiers, err
+		}
+		for _, description := range page.ResourceDescriptions {
+			identifiers = append(identifiers, aws.ToString(description.Identifier))
+		}
+	}
+
+	return identifiers, nil
+}
+
+// Cloud Control deletes are asynchronous. Each one here waits until Cloud Control
+// reports it finished, or the sweep's budget runs out, because the kinds depend on
+// each other: an RDS subnet group can't go while its cluster is still being deleted,
+// nor an ECS cluster while it holds a service. A delete that had only been started
+// would let the next one fail, and nothing would report it.
+const ccDeletePollInterval = 10 * time.Second
+
+// A resource that's already gone comes back as a NotFound failure, which
+// alreadyGone accepts.
+func (c *sweepClients) deleteCloudControlResourceAndWait(
 	ctx context.Context,
 	typeName string,
 	identifier string,
 ) error {
-	_, err := c.cloudcontrol.DeleteResource(ctx, &cloudcontrol.DeleteResourceInput{
+	out, err := c.cloudcontrol.DeleteResource(ctx, &cloudcontrol.DeleteResourceInput{
 		TypeName:   aws.String(typeName),
 		Identifier: aws.String(identifier),
 	})
+	if err != nil {
+		return err
+	}
 
-	return err
+	event := out.ProgressEvent
+	for {
+		if event == nil {
+			return fmt.Errorf("cloud control returned no progress event for the delete of %s", identifier)
+		}
+		switch event.OperationStatus {
+		case cctypes.OperationStatusSuccess:
+			return nil
+		case cctypes.OperationStatusFailed,
+			cctypes.OperationStatusCancelComplete:
+			return fmt.Errorf("%s: %s", event.ErrorCode, aws.ToString(event.StatusMessage))
+		}
+
+		if err := sleepOrDone(ctx, ccDeletePollInterval); err != nil {
+			return fmt.Errorf("delete still in progress when the sweep budget ran out: %w", err)
+		}
+		status, err := c.cloudcontrol.GetResourceRequestStatus(ctx, &cloudcontrol.GetResourceRequestStatusInput{
+			RequestToken: event.RequestToken,
+		})
+		if err != nil {
+			return err
+		}
+		event = status.ProgressEvent
+	}
 }
