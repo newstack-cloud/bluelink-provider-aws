@@ -43,8 +43,7 @@ func (c *sweepClients) leakedECSClusters(ctx context.Context, scopes []string) [
 func (c *sweepClients) leakedECSServices(ctx context.Context, scopes []string) []leakedResource {
 	clusters, err := c.listCloudControlIdentifiers(ctx, "AWS::ECS::Cluster", nil)
 	if err != nil {
-		sweepWarn("list AWS::ECS::Cluster", err)
-		return nil
+		c.discoveryFailed("list AWS::ECS::Cluster", err)
 	}
 
 	leaks := []leakedResource{}
@@ -54,13 +53,12 @@ func (c *sweepClients) leakedECSServices(ctx context.Context, scopes []string) [
 		}
 		model, err := json.Marshal(map[string]string{"Cluster": cluster})
 		if err != nil {
-			sweepWarn("encode the service list model for "+cluster, err)
+			c.discoveryFailed("encode the service list model for "+cluster, err)
 			continue
 		}
 		services, err := c.listCloudControlIdentifiers(ctx, "AWS::ECS::Service", aws.String(string(model)))
 		if err != nil {
-			sweepWarn("list AWS::ECS::Service in "+cluster, err)
-			continue
+			c.discoveryFailed("list AWS::ECS::Service in "+cluster, err)
 		}
 		for _, service := range services {
 			if strings.Contains(service, "service/"+cluster+"/") {
@@ -78,8 +76,7 @@ func (c *sweepClients) leakedECSServices(ctx context.Context, scopes []string) [
 func (c *sweepClients) leakedECSTaskDefinitions(ctx context.Context, scopes []string) []leakedResource {
 	arns, err := c.listCloudControlIdentifiers(ctx, "AWS::ECS::TaskDefinition", nil)
 	if err != nil {
-		sweepWarn("list AWS::ECS::TaskDefinition", err)
-		return nil
+		c.discoveryFailed("list AWS::ECS::TaskDefinition", err)
 	}
 
 	leaks := []leakedResource{}
@@ -99,8 +96,7 @@ func (c *sweepClients) leakedECSTaskDefinitions(ctx context.Context, scopes []st
 func (c *sweepClients) leakedLogGroups(ctx context.Context, scopes []string) []leakedResource {
 	names, err := c.listCloudControlIdentifiers(ctx, "AWS::Logs::LogGroup", nil)
 	if err != nil {
-		sweepWarn("list AWS::Logs::LogGroup", err)
-		return nil
+		c.discoveryFailed("list AWS::Logs::LogGroup", err)
 	}
 
 	leaks := []leakedResource{}
@@ -149,7 +145,7 @@ func (c *sweepClients) leakedByNameTag(
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			sweepWarn("list "+resourceType+" by tag", err)
+			c.discoveryFailed("list "+resourceType+" by tag", err)
 			return leaks
 		}
 		for _, mapping := range page.ResourceTagMappingList {
@@ -201,7 +197,7 @@ func (c *sweepClients) leakedDefaultVPCSecurityGroups(
 		Filters: []ec2types.Filter{{Name: aws.String("is-default"), Values: []string{"true"}}},
 	})
 	if err != nil {
-		sweepWarn("describe the default VPC", err)
+		c.discoveryFailed("describe the default VPC", err)
 		return nil
 	}
 	if len(vpcs.Vpcs) == 0 {
@@ -219,7 +215,7 @@ func (c *sweepClients) leakedDefaultVPCSecurityGroups(
 		},
 	})
 	if err != nil {
-		sweepWarn("describe security groups in the default VPC", err)
+		c.discoveryFailed("describe security groups in the default VPC", err)
 		return nil
 	}
 

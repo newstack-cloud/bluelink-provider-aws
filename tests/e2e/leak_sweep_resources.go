@@ -31,7 +31,7 @@ func (c *sweepClients) leakedLambdaFunctions(
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			sweepWarn("list lambda functions", err)
+			c.discoveryFailed("list lambda functions", err)
 			return leaks
 		}
 		for _, function := range page.Functions {
@@ -51,7 +51,7 @@ func (c *sweepClients) leakedIAMRoles(ctx context.Context, scopes []string) []le
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			sweepWarn("list iam roles", err)
+			c.discoveryFailed("list iam roles", err)
 			return leaks
 		}
 		for _, role := range page.Roles {
@@ -71,7 +71,7 @@ func (c *sweepClients) leakedQueues(ctx context.Context, scopes []string) []leak
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			sweepWarn("list sqs queues", err)
+			c.discoveryFailed("list sqs queues", err)
 			return leaks
 		}
 		for _, url := range page.QueueUrls {
@@ -95,7 +95,7 @@ func (c *sweepClients) leakedTables(ctx context.Context, scopes []string) []leak
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			sweepWarn("list dynamodb tables", err)
+			c.discoveryFailed("list dynamodb tables", err)
 			return leaks
 		}
 		for _, name := range page.TableNames {
@@ -111,7 +111,7 @@ func (c *sweepClients) leakedTables(ctx context.Context, scopes []string) []leak
 func (c *sweepClients) leakedRules(ctx context.Context, scopes []string) []leakedResource {
 	output, err := c.eventbridge.ListRules(ctx, &eventbridge.ListRulesInput{})
 	if err != nil {
-		sweepWarn("list eventbridge rules", err)
+		c.discoveryFailed("list eventbridge rules", err)
 		return nil
 	}
 
@@ -151,10 +151,10 @@ func (c *sweepClients) leakedCloudControlResources(
 	typeName string,
 	kind string,
 ) []leakedResource {
+	// Identifiers from the pages read before a failure are still checked.
 	identifiers, err := c.listCloudControlIdentifiers(ctx, typeName, nil)
 	if err != nil {
-		sweepWarn("list "+typeName, err)
-		return nil
+		c.discoveryFailed("list "+typeName, err)
 	}
 
 	leaks := []leakedResource{}
@@ -179,7 +179,7 @@ func (c *sweepClients) leakedFlexVPCs(ctx context.Context, scopes []string) []le
 		},
 	})
 	if err != nil {
-		sweepWarn("describe vpcs", err)
+		c.discoveryFailed("describe vpcs", err)
 		return nil
 	}
 
@@ -284,6 +284,8 @@ func (c *sweepClients) deleteRule(ctx context.Context, name string) error {
 	return err
 }
 
+// Returns every identifier from the pages read so far, with the error when a later
+// page fails, so callers can still check what was found.
 func (c *sweepClients) listCloudControlIdentifiers(
 	ctx context.Context,
 	typeName string,

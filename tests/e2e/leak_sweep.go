@@ -187,8 +187,9 @@ func runLeakSweep() bool {
 
 	clients := newSweepClients(cfg)
 	leaks := clients.sweep(ctx, scopes)
+	incomplete := clients.reportIncompleteDiscovery()
 	if len(leaks) == 0 {
-		return false
+		return incomplete
 	}
 
 	fmt.Fprintf(os.Stderr, "\nleak sweep: %d resource(s) survived teardown\n", len(leaks))
@@ -213,6 +214,10 @@ type sweepClients struct {
 	eventbridge  *eventbridge.Client
 	cloudcontrol *cloudcontrol.Client
 	tagging      *resourcegroupstaggingapi.Client
+	// What the latest pass couldn't list. A failed list call is not an empty one, so
+	// the sweep keeps trying while this is non-empty, and fails the run if it never
+	// empties.
+	discoveryFailures []string
 }
 
 func newSweepClients(cfg aws.Config) *sweepClients {
@@ -230,12 +235,13 @@ func newSweepClients(cfg aws.Config) *sweepClients {
 
 // A resource the teardown deleted moments ago can still come back from a list call, so
 // a single look would report leaks that are not there. Only what is still present once
-// the account has settled counts.
+// the account has settled counts. A pass that couldn't list everything is tried again
+// too, so a transient failure doesn't pass for an empty account.
 func (c *sweepClients) sweep(ctx context.Context, scopes []string) []leakedResource {
 	deadline := time.Now().Add(leakSweepSettleTimeout)
 	for {
 		leaks := c.sweepOnce(ctx, scopes)
-		if len(leaks) == 0 {
+		if len(leaks) == 0 && len(c.discoveryFailures) == 0 {
 			return nil
 		}
 		if time.Now().After(deadline) {
@@ -261,6 +267,7 @@ func sleepOrDone(ctx context.Context, d time.Duration) error {
 }
 
 func (c *sweepClients) sweepOnce(ctx context.Context, scopes []string) []leakedResource {
+	c.discoveryFailures = nil
 	finders := []func(context.Context, []string) []leakedResource{
 		c.leakedLambdaFunctions,
 		c.leakedIAMRoles,
@@ -412,6 +419,31 @@ func nameInScopes(name string, scopes []string) bool {
 
 func newLeak(kind string, id string) leakedResource {
 	return leakedResource{kind: kind, id: id}
+}
+
+// Records that a list call failed, so the pass doesn't count as having seen
+// everything, and warns about it.
+func (c *sweepClients) discoveryFailed(operation string, err error) {
+	c.discoveryFailures = append(c.discoveryFailures, fmt.Sprintf("%s: %v", operation, err))
+	sweepWarn(operation, err)
+}
+
+// Reports what the last pass couldn't list, and whether there was anything. Leaks of
+// those kinds may have gone unseen, so the run can't be called clean.
+func (c *sweepClients) reportIncompleteDiscovery() bool {
+	if len(c.discoveryFailures) == 0 {
+		return false
+	}
+
+	fmt.Fprintf(
+		os.Stderr,
+		"\nleak sweep: could not list everything, so leaks may have gone unseen:\n",
+	)
+	for _, failure := range c.discoveryFailures {
+		fmt.Fprintf(os.Stderr, "  %s\n", failure)
+	}
+
+	return true
 }
 
 func sweepWarn(operation string, err error) {
